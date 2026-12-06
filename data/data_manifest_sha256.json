@@ -1,0 +1,273 @@
+{
+  "tables": {
+    "csf_blood_niche_donors.tsv": {
+      "sha256": "860011b9288cf30b6dd7f5b1d4872bdaae78e2a7c18f89768844d911883db74b",
+      "bytes": 23687,
+      "source_studies": [
+        "GSE133028",
+        "GSE138266",
+        "Figshare 14356661"
+      ],
+      "source_artifacts": [
+        {
+          "name": "scripts/phase2b_cells.py",
+          "sha256": "b750bab3f385569768e5d96f29593be4a4465e90d251cc718dfdaa827219b327"
+        },
+        {
+          "name": "scripts/axis2_expression_io.py",
+          "sha256": "c03590dbfc11abd646400790391370a750c71163661b5a324df571e1252acff7"
+        },
+        {
+          "name": "scripts/phase3_niche.py",
+          "sha256": "c421cc2e7e8db4735ce43d35514abd153925c9587d0af86c06197c08c8201325"
+        },
+        {
+          "name": "results/phase2b_synthesis/cells_levels.tsv",
+          "sha256": "9a4a52ef92e30cc9316eaa3431a26b0b06fd51e9d6a57e4295e5c7680756cb41"
+        },
+        {
+          "name": "results/phase1_audit/manifest.json",
+          "sha256": "ecf353e6a99ffbae80e6841e53b92f1efa67c09ec4794960ffdda682b931edc7"
+        }
+      ]
+    },
+    "csf_blood_tcell_donors.tsv": {
+      "sha256": "58713335b53b7ac0ece31f952dd489c77975caaaa99fc7f5d21b7e60ce95663a",
+      "bytes": 395733,
+      "source_studies": [
+        "GSE133028",
+        "GSE291328",
+        "GSE138266",
+        "Figshare 14356661",
+        "GSE346009"
+      ],
+      "source_artifacts": [
+        {
+          "name": "scripts/axis2_clonal.py",
+          "sha256": "26971625a274239f330ecb900a1b00a9a4427a2fb6aadba64b29e22e975ade63"
+        },
+        {
+          "name": "scripts/axis2_expression_io.py",
+          "sha256": "c03590dbfc11abd646400790391370a750c71163661b5a324df571e1252acff7"
+        },
+        {
+          "name": "scripts/phase3_tcells.py",
+          "sha256": "77a8a3aa14196a80b770d8ff399cf350dd83b70f439aba18d170c131cc2ffe27"
+        },
+        {
+          "name": "results/axis2_csf_gate/expr_specimen_levels.tsv",
+          "sha256": "5d183be9d4d5e939def11cf871eaa56916ee17530ef6473f89afaa7a4168344a"
+        },
+        {
+          "name": "results/axis2_csf_gate/clonal_arch_levels.tsv",
+          "sha256": "bd54ed09d7de27c47262c1ec93d5121634efbe57520830dafdd7f52ae1413706"
+        },
+        {
+          "name": "results/axis2_csf_gate/clonal_expr_contrasts.tsv",
+          "sha256": "c621e5f95fbdaaed5565178bab4ef8d0bd74462597218980df07cb760505bf2e"
+        },
+        {
+          "name": "results/axis2_csf_gate/expr_cells_ucsf.parquet",
+          "sha256": "2313d5faa2e554fb6e8c208736f803ef59ee9fb8e0c583e0fe060fa8277bdaf2"
+        },
+        {
+          "name": "results/phase2b_synthesis/cells_clone_levels.tsv",
+          "sha256": "0768d3bb12d0890e591d7fa4b08b0410b2ce2e0fac534b3cfaa21971fd1d1c7d"
+        },
+        {
+          "name": "results/phase3_remediated/remediated_claim2_tcells.tsv",
+          "sha256": "15f87121ebedb6adaab43d0e3d016c3040582e5d009180c58803170ce22a3951"
+        },
+        {
+          "name": "results/phase1_audit/manifest.json",
+          "sha256": "ecf353e6a99ffbae80e6841e53b92f1efa67c09ec4794960ffdda682b931edc7"
+        }
+      ]
+    },
+    "hla_biobank_serology_alleles.tsv": {
+      "sha256": "04927facb411650ae03bb7237c9675cbdff60e735df4bddd7bb987b3ae88bfb8",
+      "bytes": 87693,
+      "source_studies": [
+        "Schmidt UK Biobank and All of Us",
+        "Schmidt supplementary table S12",
+        "Nyeo UK Biobank and All of Us",
+        "FinnGen R12",
+        "UK Biobank WES"
+      ],
+      "source_artifacts": [
+        {
+          "name": "scripts/phase3_hla.py",
+          "sha256": "9295beb75ac01f958bbf1e546463eac475f082ddb2552a5ba51754d612da5eaa"
+        },
+        {
+          "name": "scripts/axis3_sources.py",
+          "sha256": "394899e758c96f0caad6c2c14a882c461ce6cd0a32f56c1fc171e64d0102fef4"
+        },
+        {
+          "name": "results/axis3_hla_paradox/source_effects.tsv",
+          "sha256": "91dcf20dd08b44528d69742418a71c48942fc30470d489ef50fdda3caba93443"
+        },
+        {
+          "name": "results/axis3_hla_paradox/s12_allele_effects.tsv",
+          "sha256": "2f4ab8201aff3da7f35823b57c3d617c627a183b6477697ea8d1091211325610"
+        }
+      ]
+    },
+    "king2026_bulk_samples.tsv": {
+      "sha256": "f4d29a9478b11cfa7d6931dff6f14054c39a195a5bef6e43b06c9f3936135e24",
+      "bytes": 560318,
+      "source_studies": [
+        "GSE344578",
+        "King supplementary tables"
+      ],
+      "source_artifacts": [
+        {
+          "name": "scripts/axis1_bulk.py",
+          "sha256": "9ca6e58cbdbd310cd3fbee423905eab257fbc02fc5874580dc429a80fd21cce3"
+        },
+        {
+          "name": "scripts/axis1_modules.py",
+          "sha256": "3f6d096bd75927d59b6090134c52d7e47e6b688e08e0ac8aed81f7732651d9f4"
+        },
+        {
+          "name": "scripts/axis1_bulk_normalize.R",
+          "sha256": "060b16a236fed8c63e23c60dd176f239b7434ab9390fe13757ccb24b5bff5b3c"
+        },
+        {
+          "name": "scripts/axis1_bulk_fit.R",
+          "sha256": "84d3edc23bc0e0f1541e469ce304c12358e167cdda41f7003ac515cef9e1ad5d"
+        },
+        {
+          "name": "scripts/phase3_king.py",
+          "sha256": "438fe8ff0273a9990f2b7b1360c889b4749c37760a8b6ebc77188fb51056a08d"
+        },
+        {
+          "name": "results/axis1_bcell/bulk_features.tsv",
+          "sha256": "d12b097654ef1bdd00bf6385ddd36fe250f56f02e593191d0720f8c8cb4eb9d7"
+        },
+        {
+          "name": "results/axis1_bcell/bulk_cohorts.tsv",
+          "sha256": "df83b891e5a46ebe76815f02fc0164e7717c1c6d59973ac11afc6be301835eb9"
+        },
+        {
+          "name": "results/axis1_bcell/bulk_cv_oof.tsv",
+          "sha256": "6ddac12d3ee30558b5232c3299936cb15039e7847a768ee6db858d084f9a3d42"
+        },
+        {
+          "name": "results/axis1_bcell/bulk_gene_universe.tsv",
+          "sha256": "814a13cfb09e30ad85069a7ecfb119ed80521761161c357191341071efc708b1"
+        },
+        {
+          "name": "results/axis1_bcell/bulk_pca_scores.tsv",
+          "sha256": "10f5bf2b0d9d162334c5dc44bc8c007cd861d803988fee64b14fdf26e032e2c4"
+        }
+      ]
+    },
+    "king2026_sc_bcell_subsets.tsv": {
+      "sha256": "fab13112b6a2eacc2acb811543bce8264d714df99bb86a7ce1ef3f45e3dcbba2",
+      "bytes": 684593,
+      "source_studies": [
+        "GSE347634",
+        "Zenodo 22806570"
+      ],
+      "source_artifacts": [
+        {
+          "name": "scripts/axis1_cell.py",
+          "sha256": "dc4e210e9d12ed98d6f06bf6a81709820203a425bed9e569b521755c551cc6e3"
+        },
+        {
+          "name": "scripts/axis1_cell_extract.R",
+          "sha256": "10d8fba8d7b2ece5ae37bb2a2eb5aa1359e876406c9bcdd1f38e00deded4bbc8"
+        },
+        {
+          "name": "scripts/axis1_cell_tmm.R",
+          "sha256": "5fe4fa97287c73d756f5e1a82414276efe1ec4275ef775809b7c612a2683ec06"
+        },
+        {
+          "name": "scripts/phase3_king.py",
+          "sha256": "438fe8ff0273a9990f2b7b1360c889b4749c37760a8b6ebc77188fb51056a08d"
+        },
+        {
+          "name": "results/axis1_bcell/cell_pseudobulk_features.parquet",
+          "sha256": "2c5789022439a3b3f00d6add252b710f9ffd65786046b6aa8cdd8dd90fb7741a"
+        },
+        {
+          "name": "results/axis1_bcell/cell_library_crosswalk.tsv",
+          "sha256": "e4a5adc44bfd7c4ce862935ce15b0b407bea018c14bdf19dbae4c54558cca42b"
+        },
+        {
+          "name": "results/axis1_bcell/cell_state_contrasts.tsv",
+          "sha256": "5d3bb0ffab69bb25653a953aa9a04183be9035012826d01166db7d03a6d6f67b"
+        }
+      ]
+    },
+    "reference_headline_ledger.tsv": {
+      "sha256": "6d8a6491f0d03c2c85377104f38ce00ba6735716513c1d5974a7d379b2639d3c",
+      "bytes": 804550,
+      "source_studies": [
+        "Phase 3 remediated headline ledger"
+      ],
+      "source_artifacts": [
+        {
+          "name": "scripts/phase3_report.py",
+          "sha256": "7a2bc4b53d43ac2afc6696862b7e5980fce519c833c032ef5e864db4adbd23ee"
+        },
+        {
+          "name": "scripts/06_phase3_remediation.py",
+          "sha256": "2da407dad389f4f43a28f67dfbdd3058f9d975bac04eecc1db70379ff7a521bb"
+        },
+        {
+          "name": "results/phase3_remediated/remediated_headline_ledger.tsv",
+          "sha256": "d76a5317289a848c848538db25d9c4a53eeaccc91a35ca3f334595068f81670f"
+        }
+      ]
+    },
+    "tcr_crossfit_and_public_hla.tsv": {
+      "sha256": "3ce94093340cde4b0ba81c56bbd6a4b60f7bf228e9a8eafdf166c26c478d2f97",
+      "bytes": 1367279,
+      "source_studies": [
+        "GSE250037",
+        "GSE291328",
+        "VDJdb",
+        "McPAS-TCR",
+        "IEDB",
+        "Hayashi 2026",
+        "JEM 2022"
+      ],
+      "source_artifacts": [
+        {
+          "name": "scripts/phase3_tcr.py",
+          "sha256": "5cf9c084d2578a04d3ec20b457ad6166a3b2e85a8a525f628eeebd4dc7148d2c"
+        },
+        {
+          "name": "scripts/phase2b_ut.py",
+          "sha256": "d20e12e4fb6fd0182387e02919277312948150424798339d67e2c1b17c633383"
+        },
+        {
+          "name": "scripts/axis2_specificity_reference.py",
+          "sha256": "f13baee62bc56200b725c9f7bfe754b7d4332cf13838934f61feb1e58e14dbac"
+        },
+        {
+          "name": "results/phase3_remediated/remediated_claim4_tcr.tsv",
+          "sha256": "c258e5663543f8a0738f822fa52736b6948db377137cdcada0ea466cf14f3e89"
+        },
+        {
+          "name": "results/axis2_csf_gate/spec_ucsf_hla_genotypes.tsv",
+          "sha256": "8b0177f7790ee54c5b32ad30f124bf1a1a8a3394e5d83055a092b668afb1bed1"
+        },
+        {
+          "name": "results/axis2_csf_gate/spec_ucsf_category_counts.tsv.gz",
+          "sha256": "5e4e52964fa5e6f268d7b4a3f63cc7ec708c34102b2e82dc05ab5fa9a11d8ae7"
+        },
+        {
+          "name": "results/axis2_csf_gate/spec_reference_audit.tsv",
+          "sha256": "45b57dfacba80c138d6a90d0a41e49c365bd247f1479fd3e66393fd165694fad"
+        },
+        {
+          "name": "results/axis2_csf_gate/spec_reference.tsv.gz",
+          "sha256": "72e506b60221e03a56bf36e4f2a61463d8eb13af3b43ddad05ecbc6bc995b20c"
+        }
+      ]
+    }
+  }
+}

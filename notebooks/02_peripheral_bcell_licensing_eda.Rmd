@@ -1,0 +1,258 @@
+---
+title: "Compartmentalized immune checkpoints separating Epstein-Barr virus from multiple sclerosis"
+subtitle: "02 · Peripheral B cells before relapse"
+author: "Amir Asiaee, Elizabeth J. Phillips, and Simon A. Mallal"
+output:
+  html_document:
+    self_contained: true
+    theme: null
+    mathjax: null
+    toc: true
+---
+
+[Study index](00_index.html) · [Previous report](01_data_exploration_and_qc.html) · [Next report](03_blood_to_csf_tcell_and_niche_eda.html)
+
+```{r setup, include=FALSE}
+source("setup.R", local=knitr::knit_global())
+knitr::opts_chunk$set(dev="png", dpi=130)
+```
+
+## What can we learn from a blood sample taken before a relapse?
+
+B cells can show small pieces of protein to T cells. They can also supply a second signal that helps a T cell respond. We ask whether the genes involved in these two functions change in blood B cells before a multiple sclerosis relapse, when symptoms worsen. RNA sequencing measures messages made from genes. Surface proteins and T-cell responses require separate assays.
+
+We begin with the libraries and their clinical labels. A library contains RNA prepared for sequencing from one sample. The bulk measurement averages over B cells in the sample. In the separate single-cell experiment we can group cells by subtype before comparing people.
+
+```{r load-inputs}
+qc <- read_tsv(file.path(DERIVED_DIR, "step01_qc_summary.tsv"))
+bulk <- read_tsv(file.path(DATA_DIR, "king2026_bulk_samples.tsv"))
+sc <- read_tsv(file.path(DATA_DIR, "king2026_sc_bcell_subsets.tsv"))
+lookup <- match(c("king2026_bulk_samples.tsv","king2026_sc_bcell_subsets.tsv"), qc$table)
+stopifnot(!anyNA(lookup), all(qc$rows[lookup] == c(nrow(bulk),nrow(sc))),
+          all(qc$columns[lookup] == c(ncol(bulk),ncol(sc))), !anyDuplicated(bulk$Sample_ID),
+          !anyDuplicated(sc[c("donor", "state", "subset")]))
+tbl(data.frame(table = c("Bulk libraries", "Donor–visit–subset grid"),
+               rows = c(dim(bulk)[1], dim(sc)[1]),
+               columns = c(dim(bulk)[2], dim(sc)[2]),
+               donors = c(length(unique(bulk$Donor_ID)), length(unique(sc$donor))),
+               missing_COSTIM = c(sum(is.na(bulk$TPM__COSTIM)), sum(is.na(sc$COSTIM)))))
+```
+
+**What do we see?** The 130 bulk libraries come from 70 people. All have a costimulation score. The single-cell grid contains 588 donor–visit–subtype rows for 36 people. The 55 missing scores correspond to combinations with zero observed cells.
+
+**Decision point:** We keep the empty combinations to measure subtype coverage. For the bulk comparison we first need to know which libraries belong to the same person.
+
+We inspect the first ten bulk libraries. The relative day counts back from relapse when negative. The published sample sheet (S7) supplies clinical labels and sample identifiers. GEO supplies the sequencing instrument. The strict pre-relapse window covers days −90 through −1 inclusive. A remission label is eligible at any day.
+
+```{r records}
+bulk$instrument <- sub("Illumina NovaSeq ", "", bulk$platform, fixed=TRUE)
+tbl(head(bulk[c("Sample_ID", "Donor_ID", "Condition", "day", "instrument",
+                "strict_eligible", "TPM__COSTIM")], 10), digits=3)
+```
+
+**What do we see?** S008, S009 and S010 all belong to MS019. Only S008 falls in the strict pre-relapse window, 29 days before relapse. S010 is a remission visit. The acute-relapse visit S009 has its own clinical label even though the same donor contributed all three libraries.
+
+**Decision point:** We retain the source state for every library and check whether all three states were measured under comparable technical conditions.
+
+## Does the instrument track clinical state?
+
+A technical difference between instruments could look like a biological difference if one instrument saw most of the pre-relapse libraries. We count libraries in each instrument-by-state cell, then show the first two principal components of the original gene-expression matrix. Each point is a library. The components are the two directions accounting for the most variation in that matrix.
+
+```{r platform-exploration, fig.width=7.6, fig.height=3.5, fig.cap="A. Library allocation. B. The first two principal components of the genome-wide bulk RNA measurements."}
+colors <- c(PreRelapse="#16637a", Remission="#628d83", Relapse="#ad613b")
+par(mfrow=c(1,2), mar=c(4,4,2,1), cex=.86)
+counts <- table(bulk$Condition, bulk$instrument)
+barplot(counts, beside=TRUE, col=colors[rownames(counts)], border=NA,
+        ylim=c(0,52), xlab="Sequencing instrument", ylab="Libraries", main="A. Libraries by state")
+legend("top", legend=c("Pre-relapse","Remission","Acute relapse"),
+       fill=colors, ncol=3, bty="n", cex=.69)
+symbols <- c("X Plus"=16, "6000"=17)
+plot(bulk$TPM__PC1, bulk$TPM__PC2, col=colors[bulk$Condition], pch=symbols[bulk$instrument],
+     xlab="Principal component 1", ylab="Principal component 2", main="B. Bulk RNA profiles")
+legend("topright", legend=names(symbols), pch=symbols, bty="n", cex=.75)
+```
+
+**What do we see?** The X Plus produced 25 of 28 pre-relapse libraries and only 2 of 41 acute-relapse libraries. The 61 remission libraries split 23 on X Plus and 38 on the 6000. Both instruments appear within the central cloud of RNA profiles, but that visual overlap leaves the imbalance in clinical sampling intact.
+
+**Decision point:** We compare visits measured on the same instrument and count donors again after applying each eligibility rule.
+
+We count the independent donors in the three comparisons. Design A pairs a strict pre-relapse visit with a remission visit on the X Plus from the same donor with relapsing-remitting MS. Design B adds eligible donors with a single state. Both apply the released donor exclusion for MS008. Design C uses acute-relapse and remission visits on the NovaSeq 6000 and includes all eligible diagnoses.
+
+```{r design-support}
+design <- do.call(rbind, lapply(c("A", "B", "C"), function(k) {
+  d <- bulk[bulk[[paste0("design_", k)]] == 1, ]
+  states <- tapply(d$Condition, d$Donor_ID, function(x) length(unique(x)))
+  data.frame(design=k, libraries=nrow(d), donors=length(states), paired=sum(states == 2),
+             single_state=sum(states == 1), instrument=unique(d$instrument))
+}))
+tbl(design)
+```
+
+**What do we see?** The paired design has 36 libraries from 18 people. B adds 11 people with only one eligible state. C includes 42 people, including 31 with both acute-relapse and remission visits. A and C have zero donors in common. Only two donors contribute to both B and C.
+
+**Decision point:** We use the paired comparison to estimate within-person change. The adjusted designs address associations in their respective samples.
+
+To see what pairing removes, we trace a donor on the X Plus. We average the three logged HLA-A, HLA-B and HLA-C gene values within each library. Their products put protein fragments on the cell surface for recognition by CD8 T cells. COSTIM is the mean logged abundance across 22 genes involved in second-signal and activation pathways. TPM denotes transcripts per million. A one-unit difference in a gene's log₂(TPM + 1) doubles its TPM + 1.
+
+```{r example-pair}
+bulk$triad <- rowMeans(bulk[c("TPM__HLA-A", "TPM__HLA-B", "TPM__HLA-C")])
+tbl(bulk[bulk$Donor_ID == "MS019", c("Sample_ID", "Condition", "instrument", "day",
+    "design_A", "TPM__COSTIM", "triad", "oof_outer_fold")], digits=4)
+```
+
+**What do we see?** From remission to 29 days before relapse, MS019’s COSTIM rose from 3.5672 to 3.5750, a difference of only 0.0078. The HLA-A/B/C mean rose from 11.5155 to 11.6220, a difference of 0.1065. Both eligible records belong to the same cross-validation fold (outer fold 0). This keeps the donor’s samples together when testing predictions.
+
+**Decision point:** One person shows little change in costimulation. We inspect the spread of differences across all 18 people before interpreting a mean.
+
+## How much do expression scores change in the same donor?
+
+We plot all the pairs before estimating the mean. Each line links one person's remission and pre-relapse scores. A high or low baseline affects both ends of the same line.
+
+```{r paired-trajectories, fig.width=7.6, fig.height=3.4, fig.cap="Remission and pre-relapse expression in the same 18 donors on the X Plus."}
+paired <- bulk[bulk$design_A == 1, ]
+par(mfrow=c(1,2), mar=c(3,4,2,1), cex=.86)
+for (feature in c("TPM__COSTIM","triad")) {
+  wide <- with(paired, tapply(paired[[feature]], list(Condition,Donor_ID), mean))[c("Remission","PreRelapse"), ]
+  matplot(1:2, wide, type="l", lty=1, col="#9dabad", xaxt="n", xlab="",
+          xlim=c(.85,2.15), ylab="Mean log2(TPM + 1)",
+          main=if (feature=="triad") "B. Classical HLA-A/B/C" else "A. Costimulation")
+  points(rep(1,ncol(wide)), wide[1,], pch=1, col="#285562")
+  points(rep(2,ncol(wide)), wide[2,], pch=16, col="#285562")
+  axis(1, at=1:2, labels=c("Remission","Pre-relapse"))
+}
+```
+
+**What do we see?** COSTIM rises in 16 of 18 people. The median paired difference is 0.220, with the middle half from 0.052 to 0.367. HLA-A/B/C rises in 15 of 18, with median 0.219. Each plot also contains lines that slope down.
+
+**Decision point:** We retain both directions and use the full set of donor differences for an exact sign-flip test.
+
+For each donor, let *d* denote their pre-relapse score minus their remission score, averaging repeat libraries within a state first. The primary effect is the mean of the 18 donor differences. Under a null in which the signs can be exchanged independently within donors, we enumerate all 262,144 sign assignments. The two-sided p-value counts assignments at least as extreme in absolute mean as the observed assignment. The 95% interval uses the paired Student *t* distribution with 17 degrees of freedom.
+
+The adjusted model in B gives each donor total weight one across their libraries. It estimates the association between state and score at common age, sex and treatment class. We sum weighted residual contributions within donor and apply the finite-sample cluster correction for its standard error. C uses the same estimator with acute relapse as the comparison state. Generalization to other donors depends on the sampling design, measured covariates and any unmeasured differences between these groups.
+
+```{python compute-king, results='hide'}
+from ms_compartments import king
+king_results = king.compute(DATA_DIR)
+king_results.to_csv(DERIVED_DIR / "step02_bcell_contrasts.tsv", sep="\t",
+                    index=False, na_rep="", float_format="%.16g")
+```
+
+We compare the primary estimates with the instrument counts and inspect the genes contributing to the paired change. Positive values indicate higher expression before relapse in A and B, and during acute relapse in C.
+
+```{r bulk-estimates}
+est <- read_tsv(file.path(DERIVED_DIR, "step02_bcell_contrasts.tsv"))
+fields <- c("design","feature","n","effect","low","high","p")
+pretty_p <- function(x) {
+  x$p <- ifelse(is.na(x$p), "", format.pval(x$p, digits=3, eps=1e-16))
+  x
+}
+focus <- subset(est, normalization == "TPM" & (design == "A" | feature == "classical_triad"))
+tbl(pretty_p(focus[fields]), digits=5)
+```
+
+**What do we see?** Mean paired COSTIM rises by 0.2360 [0.1117, 0.3603], with exact p = 0.000717. HLA-A/B/C rises by 0.2399 [0.1317, 0.3482], p = 0.000160. Transport and trimming genes show little mean change (−0.0198), while ICOSLG and CD83 rise by 0.765 and 1.225. The adjusted HLA-A/B/C estimate is 0.2149 in B and 0.0145 in C. The latter interval spans −0.0580 to 0.0870.
+
+**Decision point:** Because the paired HLA increase coexists with little change in the transport machinery, we ask whether RNA normalization can account for the HLA result.
+
+Sequencing measures relative abundance. A large fraction of antibody or receptor segment RNA can change the denominator for all the other genes. We compare the classical HLA result with non-VDJ TPM, which rescales the other genes after exclusion of those segments. A second check uses trimmed mean of M-values (TMM) normalization of library counts followed by a log counts-per-million transformation. We also ask how sensitive the instrument association is to counting each person just once. The odds ratio compares the odds of an X Plus library before relapse with those in remission.
+
+```{r normalization}
+tbl(subset(est, feature == "classical_triad" & design %in% c("A","B","C"))
+     [c("design","normalization","n","effect","low","high")], digits=4)
+odds <- est[est$test_id %in% paste0("king.platform.", c("strict_library_descriptive",
+     "one_lowest_S7_ID_per_donor"), ".PreRelapse.Remission"), ]
+odds$allocation <- c("All strict pre-relapse and remission libraries",
+                     "Lowest numeric S7 library per donor, then pre-relapse or remission")
+tbl(pretty_p(odds[c("allocation","n","effect","low","high","p")]), digits=5)
+```
+
+**What do we see?** In design A the classical HLA estimate is 0.240 on the primary scale, 0.196 with non-VDJ rescaling and 0.220 with TMM. In B the three estimates are 0.215, 0.168 and 0.196. The X Plus allocation odds ratio is 12.83 [3.35, 73.90] across 88 strict libraries and 7.58 [0.70, 91.46] across 34 distinct donors whose lowest-numbered library was pre-relapse or remission.
+
+**Decision point:** The direction of the RNA association persists across all three normalizations. To understand why the two platform intervals differ so much, we examine each donor’s full history.
+
+The same donor can use different instruments at different visits. We give each person a single instrument history, marking mixed use explicitly. We cross-tabulate instrument history with the exact set of clinical states contributed. Cramér’s V measures the strength of association on a scale from zero to one. Its interval inverts a noncentral chi-square approximation, while the p-value enumerates contingency tables with fixed margins. For two focused genes we also compare the paired estimates against the original genome-wide expression–variance trend. We apply the released analysis's intensity-dependent prior variances and prior degrees of freedom to the observed donor differences.
+
+```{r histories}
+histories <- subset(est, test_id %in% c("king.platform.switchers", "king.platform.donor.exact",
+                                        "king.overlap.strict_triplet", "king.bulk.A.limma.CD83",
+                                        "king.bulk.A.limma.ICOSLG"))
+tbl(pretty_p(histories[c("test_id","n","effect","low","high","p")]), digits=5)
+```
+
+**What do we see?** Three of 70 donors used both instruments. Just one contributed all three eligible states on a single instrument. Instrument history remains strongly associated with the exact set of states a donor contributed (V = 0.660 [0.420, 0.770]). Moderating the paired gene variances gives intervals of [0.617, 1.833] for CD83 and [0.466, 1.064] for ICOSLG.
+
+**Decision point:** These data support paired pre-relapse estimates. The scarcity of three-state histories limits claims about the full course of relapse in the same people. We next ask which cell types express these signals.
+
+## Which B-cell subsets carry these signals?
+
+The single-cell study sampled healthy individuals and people with MS. Each pseudobulk pools molecular counts across the cells of one subtype in one donor at one visit. The grid retains empty combinations so that a missing measurement is distinguishable from a measured zero. We count cells and independently prepared libraries before matching any subsets.
+
+```{r single-cell-support}
+visits <- unique(sc[c("Sample_ID","donor","state","batch","n_libraries")])
+batches <- as.data.frame.matrix(xtabs(n_libraries ~ batch + state, data=visits))
+tbl(data.frame(batch=rownames(batches), batches))
+floors <- c(1,10,20)
+tbl(data.frame(minimum_cells=floors,
+               eligible_subset_rows=sapply(floors, function(k) sum(sc$n_cells >= k)),
+               eligible_cells=sapply(floors, function(k) sum(sc$n_cells[sc$n_cells >= k]))))
+```
+
+**What do we see?** The 52 libraries represent 42 visits and 29,595 B cells. Nine of the 12 pre-relapse libraries are in batches A1 and A2. A floor of one cell yields 533 observed subtype rows. Requiring ten cells retains 409 rows and 29,062 cells. At twenty cells, 333 rows and 27,973 cells remain.
+
+**Decision point:** Many small subtypes disappear as the floor rises. We match cells by donor and visit, and check whether the same subtype comparison holds at all three floors.
+
+A concrete visit shows how the matching works. We examine a sample with measurements for naive B cells, CD11c-high activated memory B cells and atypical B cells (ABC). The MS single-cell disease relevance score (scDRS) summarizes expression of genes associated with MS risk. Its normalized units differ from the RNA expression scale.
+
+```{r single-cell-trace}
+schosen <- c("Naive B","CD11c++ Activated Memory B","ABC")
+tbl(sc[sc$Sample_ID == "S236" & sc$subset %in% schosen,
+       c("donor","Sample_ID","state","subset","n_cells","COSTIM","scDRS")], digits=4)
+```
+
+**What do we see?** Healthy donor HC001 contributed 20 CD11c-high activated memory cells and 37 naive B cells in S236. The COSTIM difference is 4.3937 − 3.1128 = 1.2809. For the 55 atypical B cells, the scDRS difference from naive cells is 1.3146 − 0.2067 = 1.1079.
+
+**Decision point:** These differences occur within a single healthy visit. We ask whether the same subtype ordering appears across donors in the full single-cell cohort.
+
+We subtract the naive B-cell score from a second subtype's score at the same visit. Both subtypes must pass the cell floor. We then average visits within a person, so a second visit gives no extra weight. The point estimate averages these donor differences and the interval uses their standard error. We examine two fixed subtypes across all three floors, then show all the markers for these subtypes at the primary ten-cell floor.
+
+```{r localization}
+loc <- subset(est, !is.na(floor) & !is.na(subset))
+chosen <- subset(loc, (feature == "COSTIM" & subset == "CD11c++ Activated Memory B") |
+                      (feature == "scDRS" & subset == "ABC"))
+tbl(chosen[c("floor","subset","feature","n","effect","low","high")], digits=3)
+marker <- subset(loc, floor == 10 & subset %in% schosen)
+tbl(marker[c("subset","feature","n","effect","low","high")], digits=3)
+```
+
+**What do we see?** At ten cells, activated-memory COSTIM exceeds naive-cell COSTIM by 1.378 [1.227, 1.529] across 28 matched donors. For atypical cells, the scDRS shift is 1.235 [1.122, 1.348] across 29 donors. Raising the floor to twenty cells leaves 20 and 22 donors for these contrasts, with differences of 1.501 and 1.169, respectively. CD80 differs by 5.626 logged units between activated-memory and naive cells at the primary floor.
+
+**Decision point:** The subset differences persist with fewer donors at the higher floor. To determine whether any subtype changes specifically before relapse, we compare clinical states directly.
+
+Localization within a donor and a change before relapse answer different questions. To test for state differences directly, we compare pre-relapse with remission within each subtype. We use a paired *t* test when the donor sets match. When the donor sets overlap only partly, we use a leave-one-donor-out jackknife. We use Welch’s test when the two groups share no donors. Each arm needs at least three measured donors. RNA and scDRS require the cell floor within the subtype. Subtype abundance uses the total number of B cells at the visit. We correct separately within each floor and each family of genes, modules, scDRS and abundance tests by the Benjamini–Hochberg method.
+
+```{r state-screen}
+screen <- subset(est, startsWith(test_id, "king.sc.state_screen"))
+names(screen)[match(c("n","effect"), names(screen))] <- c("finite_tests","BH_hits")
+tbl(screen[c("floor","n_scheduled","finite_tests","BH_hits")])
+```
+
+**What do we see?** At the ten-cell floor, 821 of 1,050 scheduled contrasts yield a finite p-value and zero pass a 5% false-discovery threshold. The one-cell floor brings another 215 tests into range, with zero discoveries. The twenty-cell floor again yields zero discoveries among 821 finite tests.
+
+**Decision point:** The data locate higher expression in particular cell types, but the state screen lacks a multiplicity-adjusted signal. We return to the bulk cohort to ask what the measured RNA can predict in a held-out donor.
+
+## Does an EBV-associated signature improve prediction?
+
+The bulk analysis concerns host RNA. To see whether a viral-response signature adds predictive information, we start with host interferon and TNF activation scores, then add a host expression signature associated with EBV latent membrane protein 1 (LMP1). Each outer fold holds out entire donors. We recompute the donor-weighted area under the receiver operating characteristic curve (AUROC) from held-out scores. An AUROC of 0.5 is chance ordering, and 1 is perfect ordering. Intervals resample donors 3,999 times with the held-out scores fixed. For the two-sided p-values, the code reselects the ridge penalty and refits the pipeline in 499 label permutations, swapping within pairs and permuting among singletons.
+
+```{r cv-results}
+cv <- subset(est, startsWith(test_id, "king.bulk.cv."))
+cv$comparison <- c("Host activation AUROC", "Host activation + LMP1 AUROC",
+                   "Change after adding LMP1")
+tbl(cv[c("comparison","n","effect","low","high","p")], digits=4)
+```
+
+**What do we see?** Host activation alone gives AUROC 0.600 [0.441, 0.765]. Adding the LMP1 signature gives 0.586 [0.423, 0.762]. The paired change in AUROC is −0.0143 [−0.0594, 0.0263], with permutation p = 0.752. These 29 donors provide little evidence for incremental prediction by LMP1.
+
+**Decision point:** We carry the paired bulk expression estimates and the within-donor subtype contrasts forward as evidence about peripheral B cells. The held-out results leave viral attribution unresolved.
+
+The donor estimates and their denominators are saved in `results/derived/step02_bcell_contrasts.tsv`. The [next report](03_blood_to_csf_tcell_and_niche_eda.html) moves from blood B cells to paired blood and cerebrospinal fluid samples. The published [main figure](`r figure_href("fig1_bcell_licensing.pdf")`) and [supplementary diagnostics](`r figure_href("figS1_bcell_diagnostics.pdf")`) use the same comparisons.

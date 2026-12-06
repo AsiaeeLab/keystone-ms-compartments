@@ -1,0 +1,230 @@
+---
+title: "Compartmentalized immune checkpoints separating Epstein-Barr virus from multiple sclerosis"
+subtitle: "05 · Human leukocyte antigen alleles, antibody responses, and verification"
+author: "Amir Asiaee, Elizabeth J. Phillips, and Simon A. Mallal"
+output:
+  html_document:
+    theme: null
+    mathjax: null
+    self_contained: true
+---
+
+```{r setup, include=FALSE}
+source("setup.R", local=knitr::knit_global())
+```
+
+[Study index](00_index.html) · [Previous report](04_tcr_splitread_crossfit_and_hla_bounds.html)
+
+## What does an allele tell us about blood virus and MS?
+
+Human leukocyte antigen (HLA) genes encode molecules that display protein fragments to T cells. The inherited versions of these genes are called alleles. We ask whether alleles associated with more Epstein–Barr virus (EBV) DNA in blood also associate with multiple sclerosis (MS). We then examine whether antibodies to different EBV proteins follow the same pattern.
+
+An observation here is one allele. Its association with a trait was estimated across participants in a population study. Schmidt measured detectable EBV reads in blood, while Nyeo measured EBV DNA above 1.2 copies per 10,000 cells. Both studies reported measurements from UK Biobank (UKB) and All of Us (AoU). We match each exposure to two outcomes, the FinnGen R12 MS endpoint and the UKB exome study's MS/demyelinating disease endpoint (Butler-Laporte).
+
+### Which measurements can we match?
+
+We count two-field alleles (for example, A*02:01), check the key, and inspect the first ten records. A beta is a log odds ratio for virus detection or disease. For antibodies it is a coefficient for the measured antibody level. SE is the standard error on the same scale. Empty cells identify unavailable measurements.
+
+```{r allele-coverage}
+alleles <- read_tsv(file.path(DATA_DIR, "hla_biobank_serology_alleles.tsv"))
+stopifnot(!anyDuplicated(alleles$allele))
+print(dim(alleles))
+tbl(head(alleles[c("allele", "hla_class", "Schmidt_UKB_beta", "FinnGen_beta", "S12_EBNA1_beta")], 10))
+sources <- c("Schmidt_UKB", "Schmidt_AoU", "Nyeo_UKB", "Nyeo_AoU", "FinnGen", "Butler",
+             "S12_EBNA1", "S12_ZEBRA", "S12_EA", "S12_VCA_p18", "S12_HHV7")
+coverage <- t(vapply(sources, function(s) {
+  present <- !is.na(alleles[[paste0(s, "_beta")]])
+  c(class_I=sum(present & alleles$hla_class=="I"), class_II=sum(present & alleles$hla_class=="II"),
+    missing=sum(!present))
+}, numeric(3)))
+tbl(data.frame(source=sources, coverage, row.names=NULL), digits=0)
+```
+
+**What do we see?** The 302 alleles have 37 fields each. FinnGen contributes 161 MS coefficients and UKB contributes 289. The four EBV antibodies cover the same 18 class I and 22 class II alleles. HHV-7 DNA covers 53 alleles. For example, A*01:01 has an EBV-read and a FinnGen estimate but no EBNA1 measurement.
+
+**Decision point:** We keep unavailable coefficients missing and build each comparison from the alleles measured on both sides. Before estimating slopes, we look at the size and precision of individual effects.
+
+We trace three alleles through the two biobank studies and the antibody measurements in Schmidt’s Table S12. Larger points in the HLA-A panel indicate more precise FinnGen estimates. The first panel displays the disease and viral-blood associations before fitting a line. The second shows how many EBV and HHV-7 measurements are available for each HLA class.
+
+```{r allele-examples, fig.width=8, fig.height=3.4}
+trace <- c("HLA-A*02:01", "HLA-DQB1*06:02", "HLA-DRB1*04:04")
+cols <- c("allele", "Schmidt_UKB_beta", "FinnGen_beta", "FinnGen_se",
+          "S12_EBNA1_beta", "S12_ZEBRA_beta", "S12_VCA_p18_beta")
+tbl(alleles[match(trace, alleles$allele), cols], digits=4)
+a <- subset(alleles, locus=="HLA-A" & Schmidt_UKB_se<=1 & FinnGen_se<=1)
+par(mfrow=c(1,2), mar=c(4.5,4.5,3,1))
+weight <- 1 / a$FinnGen_se^2
+plot(a$Schmidt_UKB_beta, a$FinnGen_beta, pch=21, bg="#3c8d9e88", col="#216474",
+     cex=0.5+2.4*sqrt(weight/max(weight)), xlab="EBV-read log odds (Schmidt UKB)",
+     ylab="MS log odds (FinnGen)", main="A. Matched HLA-A alleles")
+abline(h=0, v=0, col="grey75", lty=3)
+i <- match("HLA-A*02:01", a$allele)
+text(a$Schmidt_UKB_beta[i], a$FinnGen_beta[i], "A*02:01", pos=3, cex=.8)
+barplot(coverage[c("S12_EBNA1","S12_HHV7"),1:2], beside=TRUE,
+        col=c("#236f82","#dca256"), names.arg=c("Class I","Class II"), ylab="Alleles",
+        main="B. Assay coverage", ylim=c(0,39))
+legend("topleft", c("EBNA1","HHV-7 DNA"), fill=c("#236f82","#dca256"), bty="n", cex=.8)
+```
+
+**What do we see?** Of 23 HLA-A alleles with both Schmidt UKB and FinnGen coefficients, 18 have standard errors at most 1 for both the Schmidt UKB exposure and FinnGen outcome in panel A. A*02:01 is associated with lower odds of detecting EBV reads in blood (log odds coefficient −0.3155) and lower odds of MS (−0.3531, SE 0.0320). The two class II records differ. DQB1*06:02 has the larger MS coefficient (+0.8306) and a positive EBNA1 coefficient (+0.2461). DRB1*04:04 has a larger EBV-read coefficient (+0.7916) and a negative EBNA1 coefficient (−0.1307).
+
+**Decision point:** A*02:01 lies well away from zero on both axes and its FinnGen estimate is precise. We check how much the HLA-A slope depends on this one observation.
+
+## Do eight HLA-A comparisons tell the same story?
+
+For each allele, let x denote its estimated log odds of EBV detection and y its estimated MS log odds. The slope in y = intercept + slope × x describes how the two vary across alleles. We require both SEs to be at most 1 and weight each allele by the inverse squared MS SE. Alleles within one first-field family, such as A*02, may have correlated errors. We sum their residual scores within family, apply the finite-sample sandwich correction, and use a t interval with one fewer degree of freedom than the number of families.
+
+We fit the four exposure and two outcome combinations, then repeat each fit after removing A*02:01. For the class comparison we add a class II indicator and its interaction with x. The interaction directly estimates the class II slope minus the class I slope.
+
+```{python compute-hla}
+import sys
+sys.dont_write_bytecode = True
+import numpy as np
+import pandas as pd
+from ms_compartments import hla
+
+hla_rows = hla.compute(DATA_DIR)
+indexed = hla_rows.set_index("test_id", verify_integrity=True)
+
+# Work through the 18-allele slope using weighted deviations from each mean.
+allele_data = hla.load_alleles(DATA_DIR)
+pair = allele_data.loc[
+    allele_data.locus.eq("HLA-A") & allele_data.Schmidt_UKB_se.le(1) & allele_data.FinnGen_se.le(1)
+]
+x, y = pair.Schmidt_UKB_beta, pair.FinnGen_beta
+w = 1 / pair.FinnGen_se**2
+dx = x - np.average(x, weights=w)
+dy = y - np.average(y, weights=w)
+slope = (w * dx * dy).sum() / (w * dx**2).sum()
+np.testing.assert_allclose(slope, indexed.at["r5.slope.FinnGen.Schmidt.UKB.HLA-A.complete.SE1", "effect"])
+```
+
+```{r allele-slopes}
+rows <- py$hla_rows
+slopes <- subset(rows, grepl("[.]HLA-A[.]complete[.]SE1$", test_id))
+parsed <- do.call(rbind, strsplit(slopes$test_id, ".", fixed=TRUE))
+drop <- rows[match(sub("complete", "drop_A0201", slopes$test_id), rows$test_id),]
+stopifnot(nrow(slopes)==8, all(slopes$low>0), all(drop$low<0 & drop$high>0))
+tbl(data.frame(outcome=parsed[,3], study=parsed[,4], exposure_cohort=parsed[,5], n=slopes$n,
+               slope=slopes$effect, lower=slopes$low, upper=slopes$high, P=formatC(slopes$p, digits=2, format="e"),
+               without_A0201=drop$effect, lower_without=drop$low, upper_without=drop$high),
+    digits=3)
+cls <- c("I","II","II_minus_I")
+ids <- paste0("r5.slope.FinnGen.Schmidt.UKB.", cls, ".complete.SE1")
+class_table <- data.frame(class=cls, rows[match(ids, rows$test_id), c("n","effect","low","high","p")])
+class_table$p <- formatC(class_table$p, digits=3, format="g")
+tbl(class_table)
+```
+
+**What do we see?** All eight HLA-A slopes are positive (+0.718 to +1.045, P ≤ 0.00378). Removing A*02:01 makes every interval include zero. The four FinnGen comparisons reuse the same MS outcome estimates, and UKB exposure and outcome studies share recruitment. In the broader Schmidt UKB–FinnGen panel the two class slopes are +0.690 and +0.512. Their difference of −0.177 has a 95% interval of [−0.549, +0.194].
+
+**Decision point:** The two class slopes alone leave the between-class difference unresolved. In S12 we can ask a different question by comparing the antibody associations on exactly the same alleles within each class.
+
+## Does the rank order depend on the antibody?
+
+Schmidt S12 includes antibodies to EBV nuclear antigen 1 (EBNA1), capsid protein VCA-p18, ZEBRA, and early antigen diffuse (EA-D). It also reports an association with human herpesvirus 7 (HHV-7) DNA, a separate blood-virus measurement. For each class, Spearman ρ measures rank agreement between the allele effects on EBV DNA and on an antibody. The difference Δρ = ρ<sub>EBNA1</sub> − ρ<sub>VCA-p18</sub> ranges from −2 to +2. We re-rank the same alleles for both antibodies each time we drop a one-field family, giving a paired jackknife interval for the difference.
+
+```{r antibody-ranks}
+rank_layout <- expand.grid(class=c("I","II"), metric=c("EBNA1.rho","VCA_p18.rho","EBNA1.VCA_p18",
+                                                       "HHV7.rho"), stringsAsFactors=FALSE)
+ids <- paste0("r5.rank.", rank_layout$class, ".matched.", rank_layout$metric)
+tbl(cbind(rank_layout, rows[match(ids, rows$test_id), c("n","effect","low","high","p")]))
+ids <- c("r5.rank.I.full_HHV7.HHV7.rho", "r5.rank.II.full_HHV7.HHV7.rho",
+         "r5.rank.II.matched_drop_DRDQ.EBNA1.VCA_p18")
+tbl(data.frame(panel=c("Entire class I HHV-7 panel","Entire class II HHV-7 panel",
+                       "Class II difference after DR/DQ deletion"),
+               rows[match(ids, rows$test_id), c("n","effect","low","high","p")]))
+```
+
+**What do we see?** In class I, EBNA1 and VCA-p18 both track the EBV-read association (ρ = +0.581 and +0.841). In class II the corresponding ranks point in opposite directions (−0.481 and +0.514). Their difference is **−0.995 [−1.480, −0.510]**, P = 0.000458. An interval extending below −1 is possible because a difference of two correlations lies on [−2, +2]. After deleting DR and DQ, only nine class II alleles remain and the interval crosses zero. The matched class I and class II HHV-7 correlations (−0.290 and +0.238) also have intervals spanning zero.
+
+**Decision point:** The ranks distinguish antibody targets. We next ask whether the difference in two antibody coefficients explains additional variation in MS log odds after accounting for EBV reads.
+
+## How much of the FinnGen association depends on one allele?
+
+For alleles with both antibody measurements and a FinnGen outcome, we first model MS log odds from the EBV-read association alone. Then we add the difference between the EBNA1 and ZEBRA antibody coefficients. The gain in weighted R² describes the additional fraction of allele-level variation explained. The nested F test treats allele errors as independent. Its P value and the family-jackknife interval for R² answer the question under different assumptions. We also examine the uncertainty of the partial antibody coefficient when we group related alleles.
+
+```{r nested-model}
+antibodies <- complete.cases(alleles[c("S12_EBNA1_beta", "S12_ZEBRA_beta")])
+missing_ms <- alleles$allele[antibodies & is.na(alleles$FinnGen_beta)]
+stopifnot(identical(missing_ms, "HLA-DPA1*02:01"))
+scenarios <- c("complete","drop_DQB1*06:02","drop_DRB1*04:04","drop_all_DR/DQ")
+base <- paste0("r5.model.FinnGen.EBNA1_minus_ZEBRA.", scenarios, ".")
+nr <- rows[match(paste0(base,"nested_F"),rows$test_id),]
+tbl(data.frame(panel=scenarios, n=nr$n, gain_R2=nr$effect, lower=nr$low, upper=nr$high,
+               F=nr$f_stat, numerator_df=nr$df_num, denominator_df=nr$df_den, P=nr$p))
+coef_labels <- c("one_field","merged_DRDQ")
+idx <- match(paste0(base[1],coef_labels), rows$test_id)
+tbl(data.frame(cluster=coef_labels, rows[idx, c("n","effect","low","high","p")]))
+```
+
+**What do we see?** Of the 40 selected alleles, DPA1*02:01 lacks a FinnGen outcome. Across the remaining 39 alleles the gain in weighted R² is +0.241 (working F = 15.0 on 1 and 36 degrees of freedom, P = 0.000436). The symmetric family-deletion interval is wide [−0.242, +0.724]. Its lower endpoint falls outside the possible range of an in-sample nested R² gain. Removing DQB1*06:02 reduces the gain to +0.013. Removing DRB1*04:04 leaves +0.222, while deleting all DR/DQ leaves +0.00087. The partial coefficient is +0.954 [0.063, 1.845] with one-field clustering (P = 0.0367). Merging all DR/DQ families narrows the interval to [0.312, 1.596] because the residual scores can cancel within this large block.
+
+**Decision point:** We interpret the FinnGen fit as an allele-level association sensitive to DQB1*06:02. The one-field coefficient has pooled q = 0.119. The working F test treats allele effects as independent after weighting. Its smaller p-value does not provide family-clustered evidence. Correlation across loci remains a limitation of these summary data.
+
+[Manuscript Figure 5](`r figure_href("fig5_hla_serology_paradox.pdf")`) · [Supplemental Figure S3](`r figure_href("figS3_hla_sensitivity.pdf")`)
+
+## Check the five stages against the manuscript
+
+We read the four preceding results and compare the freshly computed HLA estimates with every HLA row in the headline ledger. The cross-stage check uses the saved stage estimates to reconstruct the 25 specified primary results. Every finite estimate, interval limit, and P value must agree within an absolute tolerance of 0.0001. All 853 ledger rows are matched by test ID. The 833 eligible p-values enter the pooled adjustment after recomputation from the compact inputs.
+
+```{python check-all-stages}
+from ms_compartments.verification import verify
+
+predecessors = [
+    "step01_qc_summary.tsv", "step02_bcell_contrasts.tsv",
+    "step03_csf_niche_contrasts.tsv", "step04_tcr_contrasts.tsv",
+]
+for filename in predecessors:
+    previous = pd.read_table(DERIVED_DIR / filename)
+    assert len(previous) > 0, filename
+    print(f"{filename}: {len(previous)} rows")
+
+ledger = pd.read_table(DATA_DIR / "reference_headline_ledger.tsv")
+r5 = ledger.loc[ledger.test_id.str.startswith("r5.")].set_index("test_id", verify_integrity=True)
+assert len(r5) == 111
+hla_a_primary = r5.index.str.endswith(".HLA-A.complete.SE1")
+assert hla_a_primary.sum() == 8 and (r5.loc[hla_a_primary, "q_original"] < .05).all()
+fields = ["effect", "low", "high", "p"]
+np.testing.assert_array_equal(indexed.loc[r5.index, "n"], r5.n)
+np.testing.assert_allclose(indexed.loc[r5.index, fields], r5[fields], rtol=0, atol=1e-4)
+receipt = verify(DATA_DIR, DERIVED_DIR, hla_rows)
+assert receipt["passed"] and receipt["primary_count"] == 25
+assert receipt["recomputed_rows"] == 853 and receipt["niche_adjusted_rows"] == 18
+assert receipt["eligible_tests"] == 833 and receipt["pooled_hits"] == 136
+assert (DERIVED_DIR / "step05_verification_receipt.json").is_file()
+print(f"{len(r5)} HLA ledger rows matched. Cross-stage verification receipt written.")
+```
+
+**What do we see?** All 111 HLA ledger rows agree with the estimates from the allele table. The five stages recover the 25 primary entries and the 18 depth-adjusted niche estimates, including their finite-sample intervals and P values. Of 833 eligible tests in the combined ledger, 136 have a Benjamini–Hochberg adjusted P value below 0.05.
+
+**Decision point:** For the HLA comparisons, report the A*02:01 and DQB1*06:02 deletion results alongside their full-panel estimates. The class II antibody difference describes the ordering of effects among the 22 measured alleles.
+
+## Read the highlighted estimates together
+
+We display full-precision calculations from the verification receipt rounded for reading. The replication rows give UCSF and Münster intervals separately. The original-family column retains the adjustment reported at that stage.
+
+```{r primary-summary}
+checked <- jsonlite::read_json(file.path(DERIVED_DIR, "step05_verification_receipt.json"))
+interval <- function(v, suffix="") {
+  values <- unlist(v[paste0(c("effect","low","high"),suffix)], use.names=FALSE)
+  sprintf("%.4g [%.4g, %.4g]", values[1], values[2], values[3])
+}
+primary <- do.call(rbind, lapply(checked$checks, function(r) {
+  v <- r$values
+  effect <- if (is.null(v$effect_ucsf)) interval(v) else
+    paste(interval(v, "_ucsf"), interval(v, "_munster"), sep=" / ")
+  label <- if (r$test_id=="r5.rank.II.matched.EBNA1.VCA_p18")
+    "Class II difference in Spearman correlations (EBNA1 minus VCA-p18)" else r$label
+  data.frame(Comparison=label, N=v$n, Estimate=effect, P=signif(v$p,3),
+             Original_q=if (is.null(r$original_family_q)) NA else signif(r$original_family_q,3),
+             Pooled_q=signif(v$q_cross_stage,3))
+}))
+tbl(primary, digits=6)
+```
+
+**What do we see?** The three-arm held-out MS result has P = 0.015625 and pooled q = 0.0584. All seven donors have a positive overall contrast. The same seven donors also show a positive difference between halves of the same blood specimen. The MS–OND comparison has a wide interval around +4.10 percentage points.
+
+**Decision point:** Read the anatomical and disease comparisons together. The study supports compartment-specific differences more directly than it supports an MS-specific difference in EBV-responsive T cells.
+
+[Return to the study index](00_index.html)

@@ -1,0 +1,99 @@
+---
+title: "Compartmentalized immune checkpoints separating Epstein-Barr virus from multiple sclerosis"
+author: "Amir Asiaee, Elizabeth J. Phillips, and Simon A. Mallal"
+subtitle: "Collaborator index · From a blood sample to a genetic association"
+output:
+  html_document:
+    theme: null
+    highlight: null
+    mathjax: null
+    toc: true
+    self_contained: true
+---
+
+```{r setup, include=FALSE}
+source("setup.R", local=knitr::knit_global())
+```
+
+## What connects these experiments?
+
+Epstein–Barr virus (EBV) can persist in B cells, immune cells that make antibodies and show protein fragments to T cells. Multiple sclerosis (MS) involves inflammation in the brain and spinal cord. Blood can be sampled repeatedly. Cerebrospinal fluid (CSF), the fluid around the brain and spinal cord, lets us ask which immune cells are present closer to the inflammation.
+
+**Before relapse**, blood B cells from 18 paired donors expressed more of three genes that help display protein fragments to T cells. **In spinal fluid**, T cells expressed more genes associated with tissue borders relative to genes associated with circulation. Comparison donors showed that shift too. The proportion of one type of antigen-presenting cell rose in MS when measured among myeloid cells. Changing the denominator to all recovered immune cells nearly eliminated the difference.
+
+**Which part involves EBV?** The estimated CSF enrichment was larger when the assay included an EBV-transformed cell line. The direct comparison across the same seven donors was too imprecise to establish a stimulus difference. Population genetics offers a separate clue. The inherited variants associated with blood EBV measurements related differently to antibodies against two viral proteins. These experiments sampled different people. They cannot establish that a given person's blood B-cell change preceded a particular spinal-fluid response.
+
+## Read the analysis in order
+
+| Report | First question | Saved result |
+|---|---|---|
+| [01. Data exploration and quality checks](01_data_exploration_and_qc.html) | Which rows represent independent people? | `step01_qc_summary.tsv` |
+| [02. Peripheral B-cell licensing](02_peripheral_bcell_licensing_eda.html) | Did the same person's B cells change before relapse? | `step02_bcell_contrasts.tsv` |
+| [03. T cells and the spinal-fluid niche](03_blood_to_csf_tcell_and_niche_eda.html) | Does a shift survive equal sampling depth and a change of denominator? | `step03_csf_niche_contrasts.tsv` |
+| [04. Split-read T-cell receptor comparisons](04_tcr_splitread_crossfit_and_hla_bounds.html) | Does selecting receptors create apparent enrichment in blood alone? | `step04_tcr_contrasts.tsv` |
+| [05. Population genetics, serology and verification](05_hla_serology_and_verification.html) | Do the same inherited alleles track viral measurements and MS risk? | `step05_verification_receipt.json` |
+
+Report 02 reads 01. Report 03 reads 01 and 02. Report 04 reads 01 and 03. Report 05 reads all four predecessor files and writes the receipt summarized below.
+
+## Dataset dictionary
+
+| Compact TSV | Biological unit and source | Measurements |
+|---|---|---|
+| `king2026_bulk_samples` | Blood B-cell library, King CLIMB, GSE344578 | Clinical state, instrument, three RNA normalizations, gene and module scores, held-out predictions |
+| `king2026_sc_bcell_subsets` | Donor, visit and B-cell subset, GSE347634 / Zenodo 22806570 | Cell counts, pooled RNA expression and MS gene-set score. Floors of 1, 10 and 20 cells define eligibility |
+| `csf_blood_tcell_donors` | UCSF GSE133028 and GSE291328, Münster GSE138266 and Figshare 14356661, Baier GSE346009 | Paired CD4 and CD8 scores, receptor counts, fractions and sampling-depth controls |
+| `csf_blood_niche_donors` | Donor and compartment, UCSF and Münster | Expression, marker double-positive counts and cell proportions, using either all immune cells or all myeloid cells |
+| `tcr_crossfit_and_public_hla` | UTHealth GSE250037 donor and stimulation panel, UCSF GSE291328 donor and matched cells, public references | Blood split counts, diagnostic group, genetic compatibility and screened-cell denominators |
+| `hla_biobank_serology_alleles` | Two-field human leukocyte antigen (HLA) allele | Schmidt and Nyeo blood EBV effects in UK Biobank and All of Us, MS effects in FinnGen R12 and UK Biobank exomes, Schmidt S12 antibody effects and standard errors |
+| `reference_headline_ledger` | Frozen test or descriptive result | 853 unique test IDs. The primary flag marks the 25 highlighted rows. Original-family and pooled adjusted p-values have separate columns |
+
+## From measurements to the comparisons we estimate
+
+**Pair people first.** Let <i>x</i><sub>ic</sub> be an expression score for donor *i* in state or compartment *c*. For B cells we take pre-relapse minus remission. For T cells we take CSF minus blood. We average those differences across eligible donors. An exact sign-flip test asks how unusual the observed mean would be if either sign were equally likely under the null. The adjusted blood regression gives each donor equal total weight and accounts for dependence among that donor's libraries.
+
+**Compare diagnoses within the same compartment.** Divide each donor's conventional dendritic cell count by either the myeloid count or the total immune-cell count in that sample. Multiply by 100 to express the fraction as a percentage. We subtract the control mean from the mean among people with MS or a first clinical episode for the direct CSF comparison within each cohort. The paired interaction instead compares each person’s CSF-minus-blood change. The test permutes donor diagnosis labels within cohorts. This assumes the diagnosis labels are interchangeable within a cohort under the null.
+
+**Connect antigen recognition with sampling.** Subtract the percentage of receptor groups called influenza-responsive from the percentage called EBV-responsive. Subtracting the held-out blood value from the spinal-fluid value gives a donor-level contrast in percentage points. A separate UCSF screen asks whether a donor carries a compatible HLA allele. Compatibility alone cannot establish recognition in that donor.
+
+**Compare alleles across populations.** For variant *a*, let *xₐ* be its estimated effect on blood EBV and *yₐ* its log odds ratio for MS. The regression weight is the inverse squared standard error of *yₐ*. Separate slopes allow the association to vary by HLA class. We cluster related alleles by family when calculating uncertainty. For antibodies we subtract two rank correlations on the same alleles. Their difference ranges from −2 to +2.
+
+For the paired expansion result, the estimated shift is <span style="white-space:nowrap">Σ<sub>i</sub> (G<sub>i,CSF</sub> − G<sub>i,blood</sub>) / n</span>. Here *G* is the Gini index of clonal inequality after matching sampling depth, *i* identifies one person and *n* counts eligible pairs. For an MS-specific effect, subtract the corresponding control mean. A within-MS interval and a case–control interval answer different questions.
+
+For the antibody contrast, Δρ = ρ<sub>EBNA1</sub> − ρ<sub>VCA-p18</sub>. Each ρ ranks the same alleles by their blood EBV association and their antibody association. Deleting one allele family at a time gives the uncertainty of their difference.
+
+## Figure and table crosswalk
+
+| Manuscript item | What to inspect |
+|---|---|
+| Table 1, cohorts | Report 01 shows observation types and file schemas. Reports 02–05 define the analysis denominators. |
+| Tables S1 and S2 | Report 02, longitudinal contrasts under three RNA normalizations and single-cell localization against naïve B cells. |
+| Table S3 | Report 03, T-cell shifts, clonal sampling and cell composition. |
+| Table S4 | Report 04, receptor selection and blood read reuse. |
+| Table S5 | Report 05, HLA slopes, allele omissions and antibody correlations. |
+| Table 2, primary contrasts | Report 05 verifies the frozen estimates. Report 03 explains discrepancies in the printed footnotes. |
+| [Figure 1](`r figure_href("fig1_bcell_licensing.pdf")`) and [Figure S1](`r figure_href("figS1_bcell_diagnostics.pdf")`) | Report 02, paired effects, instrument balance and prediction |
+| [Figure 2](`r figure_href("fig2_csf_tcell_gate.pdf")`) and [Figure 3](`r figure_href("fig3_intrathecal_niche.pdf")`) | Report 03, tissue-border scores, depth matching and cell composition |
+| [Figure 4](`r figure_href("fig4_tcr_crossfit_bounds.pdf")`) and [Figure S2](`r figure_href("figS2_csf_tcr_controls.pdf")`) | Reports 03–04, clonotype controls, blood splitting and HLA compatibility |
+| [Figure 5](`r figure_href("fig5_hla_serology_paradox.pdf")`) and [Figure S3](`r figure_href("figS3_hla_sensitivity.pdf")`) | Report 05, HLA family uncertainty and deletion checks |
+
+## How much survives joint adjustment?
+
+We count tests using unrounded results. Several comparisons share people or alleles, and the reported analyses include exploratory choices.
+
+```{r verification}
+verifier <- import("ms_compartments.verification")
+receipt <- verifier$load_current_receipt(DATA_DIR, DERIVED_DIR)
+ledger <- read_tsv(file.path(DATA_DIR, "reference_headline_ledger.tsv"))
+stopifnot(isTRUE(receipt$passed), receipt$primary_count==25, receipt$eligible_tests==833)
+eligible <- subset(ledger, !is.na(q_cross_stage))
+summ <- with(eligible, table(factor(claim_number, levels=1:5), q_cross_stage < .05))
+barplot(t(summ), names.arg=c("B cells","T cells","Niche","Receptors","HLA"),
+        col=c("#e0e5e6","#28798b"), ylab="Eligible tests",
+        main="Tests below the pooled 0.05 threshold", legend.text=c("At or above","Below"),
+        args.legend=list(bty="n"))
+```
+
+**What do we see?** The ledger excludes 17 descriptive rows and three library diagnostics from adjustment. Of the 833 eligible tests, 136 have a pooled adjusted p-value below 0.05. That includes 71 blood B-cell tests and 17 receptor tests. Repeated endpoints and sensitivity analyses contribute to these counts.
+
+**Decision point:** For a biological comparison, read its donor denominator, effect, interval and adjusted p-value together. Open report 05 for the programmatic verification and report 03 for the Table 2 footnote discrepancies.
+

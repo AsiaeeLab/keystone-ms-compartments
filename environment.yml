@@ -1,0 +1,22 @@
+name: ms-compartments
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10
+  - numpy=1.26.4
+  - pandas=1.5.3
+  - scipy=1.15.3
+  - statsmodels=0.14.5
+  - pytest=8.4.2
+  - r-base>=4.3
+  - r-rmarkdown
+  - r-knitr
+  - r-reticulate
+  - r-ggplot2
+  - r-jsonlite
+  - pandoc
+variables:
+  PYTHONDONTWRITEBYTECODE: "1"
+  OPENBLAS_NUM_THREADS: "1"
+  OMP_NUM_THREADS: "1"
+  MKL_NUM_THREADS: "1"

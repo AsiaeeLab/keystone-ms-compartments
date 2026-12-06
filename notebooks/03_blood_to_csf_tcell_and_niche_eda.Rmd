@@ -1,0 +1,226 @@
+---
+title: "Compartmentalized immune checkpoints separating Epstein-Barr virus from multiple sclerosis"
+subtitle: "03 · T cells and antigen-presenting cells in blood and cerebrospinal fluid"
+author: "Amir Asiaee, Elizabeth J. Phillips, and Simon A. Mallal"
+output:
+  html_document:
+    theme: null
+    highlight: null
+    mathjax: null
+    self_contained: true
+    toc: true
+    toc_depth: 2
+---
+
+```{r setup, include=FALSE}
+source("setup.R", local=knitr::knit_global())
+```
+
+[Study index](00_index.html) · [Peripheral B cells](02_peripheral_bcell_licensing_eda.html) · [T-cell specificity](04_tcr_splitread_crossfit_and_hla_bounds.html)
+
+## Who supplied the two kinds of sample?
+
+Cerebrospinal fluid (CSF) surrounds the brain and spinal cord. T cells travel through both CSF and blood. CD4 T cells can help other immune cells respond, while CD8 T cells can kill target cells. The preceding report measured activation in circulating B cells before a relapse. Here, separate public cohorts let us ask whether T cells from the same person differ between blood and CSF. A comparison with controls then asks how much of that difference is associated with multiple sclerosis (MS) or a first neurological episode, clinically isolated syndrome (CIS).
+
+We check the two specimen tables against the inventory from report 01 and carry forward the paired B-cell estimate from report 02. Each row of the T-cell table describes a donor's cells in one compartment, with separate rows for the assay, lineage, scoring method and clone group. The niche table has one row per specimen. It records the cell types and expression signals that a T cell might encounter there.
+
+```{r specimen-inventory}
+qc <- read_tsv(file.path(DERIVED_DIR, "step01_qc_summary.tsv"))
+stage2 <- read_tsv(file.path(DERIVED_DIR, "step02_bcell_contrasts.tsv"))
+files <- c("csf_blood_tcell_donors.tsv", "csf_blood_niche_donors.tsv")
+tc <- read_tsv(file.path(DATA_DIR, files[1]))
+ns <- read_tsv(file.path(DATA_DIR, files[2]))
+inventory <- qc[match(files, qc$table), c("table","rows","columns","missing_cells","duplicate_rows")]
+stopifnot(identical(as.integer(inventory$rows), c(nrow(tc),nrow(ns))),
+          !anyDuplicated(tc[c("assay","cohort","donor","lineage","compartment","sensitivity","clone_state")]),
+          !anyDuplicated(ns[c("cohort","donor","compartment")]))
+tbl(inventory)
+tbl(subset(stage2, test_id == "king.bulk.A.COSTIM")[c("n","effect","low","high")],
+    caption="Pre-relapse minus remission in peripheral B cells, paired COSTIM score")
+tbl(as.data.frame(table(tc$assay)), caption="Rows contributed by each T-cell assay")
+```
+
+**What do we see?** The 18 peripheral B-cell pairs had a mean COSTIM increase of 0.236 before relapse. Here we have 488 T-cell records spanning four assays and 54 niche specimens. A clonality record has clone sizes but no gene scores. Rarefaction depth counts the receptor-bearing cells sampled from each compartment. A gene-expression record has no such count. Those two kinds of record explain much of the missingness.
+
+**Decision point:** We start with matched expression measurements and keep the receptor and niche denominators separate.
+
+## Is the T-cell expression shift anatomical?
+
+We first inspect individual CD8 specimens. For each donor and lineage, we sum the RNA counts for a gene across captured cells. We divide by the full library total, multiply by 10,000 and take the natural log of one plus the result. The border score averages 18 such values and the vascular score averages 10. For donor \(i\), we subtract the vascular score from the border score in each compartment. The donor's paired difference \(d_i\) is the resulting CSF score minus the blood score.
+
+```{r expression-records}
+anatomy <- subset(tc, assay == "expression")
+eno <- c("cohort","donor","lineage","compartment","n_cells","GZMK","CXCR6","PDCD1","Border","Vascular","Border_minus_Vascular")
+tbl(head(anatomy[eno],10), digits=3)
+tbl(subset(anatomy, cohort=="UCSF" & donor %in% c("CIS22","HC2") & lineage=="CD8")[eno], digits=3)
+```
+
+**What do we see?** For CIS22, the CD8 border-minus-vascular score moves from −0.177 in blood to +0.387 in CSF, a change of +0.564. Healthy control HC2 moves from −0.186 to +0.437, a change of +0.623. Baier donor MS_13 supplied only two CSF CD8 cells. The blank scores preserve that failed eligibility check.
+
+**Decision point:** A control shows the same direction as CIS22. We plot all paired donors by cohort and look for agreement across diagnoses.
+
+We inspect the paired changes before combining donors or cohorts. UCSF uses the primary 5′ gene-expression libraries. In Münster the authors' quality-controlled matrix and an independent analysis of the 22 deposited libraries give overlapping views of the same donors. Baier selected cells by sorting and required at least three cells of the lineage on both sides. UCSF and Münster required ten. Points to the right of zero indicate higher border-minus-vascular expression in CSF.
+
+```{r anatomy-plot, fig.height=3.6}
+keys <- c("cohort","donor","group","lineage","sensitivity")
+both <- merge(subset(anatomy, compartment=="CSF")[c(keys,"Border_minus_Vascular")],
+              subset(anatomy, compartment=="PB")[c(keys,"Border_minus_Vascular")],
+              by=keys, suffixes=c("_csf","_pb"))
+both$change <- both$Border_minus_Vascular_csf - both$Border_minus_Vascular_pb
+both$cohort_policy <- ifelse(both$cohort=="Munster", ifelse(both$sensitivity=="primary",
+                              "Münster author QC","Münster re-called"), both$cohort)
+ggplot(subset(both, is.finite(change)), aes(change, cohort_policy, colour=group)) +
+  geom_vline(xintercept=0, colour="grey70") +
+  geom_point(position=position_jitter(width=0,height=.10,seed=8),size=1.9) +
+  facet_wrap(~lineage, labeller=as_labeller(c(CD4="A. CD4", CD8="B. CD8"))) + scale_colour_manual(values=c(Control="#247385", MS="#8b4050")) +
+  labs(title="Paired T-cell scores across cohorts",x="CSF minus blood score",y=NULL,colour="Donor group") +
+  theme_minimal() + theme(plot.title=element_text(face="bold"))
+```
+
+**What do we see?** Every evaluable point is above zero. Both lineages contribute 16 pairs at UCSF, 10 after independent Münster processing and six under Münster author QC. The three Baier CD4 pairs support the direction. Only one Baier CD8 pair met the floor.
+
+**Decision point:** We keep the sorted Baier series descriptive and use independent UCSF and Münster donors to test replication.
+
+We give each donor equal weight and obtain a two-sided probability by enumerating every sign choice for the paired differences. A paired \(t\) interval describes the mean across donors. We separately compare the case and control means by permuting diagnosis labels within a cohort. For replication, we require the two independent cohorts to agree in direction and take the larger of their two all-donor probabilities. We retain their separate intervals. The gene panel and tests can be inspected in the statistical module.
+
+```{python anatomical-model}
+import numpy as np
+import pandas as pd
+from ms_compartments import csf
+tcell, niche = csf.read_inputs(DATA_DIR)
+print("Border (" + str(len(csf.BORDER)) + " genes):", ", ".join(csf.BORDER))
+print("Vascular (" + str(len(csf.VASCULAR)) + " genes):", ", ".join(csf.VASCULAR))
+tcell_results = csf.tcell_contrasts(tcell)
+anatomy_tests = tcell_results.loc[
+    tcell_results.population.eq("within_all_donors") & ~tcell_results.design.eq("conjunction"),
+    ["cohort","design","lineage","n","effect","low","high","p"]]
+print(anatomy_tests.to_string(index=False, float_format=lambda x: f"{x:.5f}"))
+replication = tcell_results.loc[tcell_results.design.eq("conjunction"),
+    ["lineage","n","effect_ucsf","low_ucsf","high_ucsf","effect_munster","low_munster","high_munster","p"]]
+print(replication.round(5).to_string(index=False))
+component = tcell_results[tcell_results.feature.eq(csf.BORDER_SCORE) & tcell_results.lineage.eq("CD8") &
+    ((tcell_results.cohort.eq("UCSF") & tcell_results.design.eq("primary") &
+      tcell_results.population.isin(["within_MS","MS_minus_control"])) |
+     (tcell_results.design.eq("GEO_independent_QC_all22") &
+      tcell_results.population.isin(["within_MS","within_control"])))]
+print(component[["cohort","population","n","effect","low","high","p"]].round(6).to_string(index=False))
+```
+
+**What do we see?** Across paired UCSF donors, the CD8 border-minus-vascular score was 0.650 points higher in CSF than blood (95% CI 0.556 to 0.744). The re-called Münster donors shift by +0.660 [0.501, 0.818], including +0.710 in five cases and +0.609 in five controls. Under author QC, the CD8 shift is +0.788 [0.547, 1.028]. The conjunction test asks whether both cohorts support the anatomical shift. It gives P = 0.03125 for CD8 and separately for CD4 (original q = 0.050, pooled q = 0.104). The UCSF CD8 case–control difference is −0.029 [−0.516, 0.458].
+
+**Decision point:** Table 2 footnote a prints [0.557, 0.763] for the 10 re-called Münster pairs. The donor-level interval above agrees with the released results. The Results text also prints [0.253, 0.394] for re-called CD4. The ten donor pairs give [0.228, 0.419]. The P = 0.000488 in the table belongs to the 12 UCSF case pairs alone, and its accompanying q = 0.00560 has no corresponding case-only row in the pooled ledger. We use the conjunction for anatomical replication, then examine clone sizes to ask whether the two compartments sample different repertoires.
+
+## Does the number of sampled cells change the apparent size of a clone?
+
+A clonotype groups cells from one donor with the same study-assigned receptor identity. A large sample is more likely to contain a second cell of that clonotype. In UCSF we have paired receptor samples for 18 donors, including some without a unique gene-expression match. We inspect each lineage's sampling depth before estimating expansion. The Gini index measures inequality of clone sizes, ranging from zero for equally sized observed clones toward one for very unequal sizes. Expanded share is the proportion of sampled cells belonging to a clone seen at least twice.
+
+```{r sampling-depth}
+obs <- subset(tc, assay=="clonality" & sensitivity=="observed")
+tbl(aggregate(input_cells~lineage+compartment, obs, median),caption="Median cells sequenced per donor")
+tbl(subset(tc, assay=="clonality" & donor=="CIS22" & lineage=="CD4" &
+             sensitivity %in% c("equal_depth","observed"))[
+  c("compartment","sensitivity","input_cells","sampled_cells","Gini","cell_fraction_ge2")])
+ggplot(obs,aes(compartment,input_cells,group=donor,colour=group)) +
+  geom_line(alpha=.48) + geom_point(size=1.4) + facet_wrap(~lineage, labeller=as_labeller(c(CD4="A. CD4", CD8="B. CD8"))) +
+  scale_y_log10() + scale_colour_manual(values=c(Control="#247385",MS="#8b4050")) +
+  labs(title="Cells sampled per donor",x=NULL,y="Cells with a clonotype (log scale)",colour="Donor group") +
+  theme_minimal() + theme(plot.title=element_text(face="bold"))
+```
+
+**What do we see?** Across the 18 paired donors, the median CD8 yield is 157 cells in CSF and 596.5 in blood. For CIS22, the CD4 draw uses 360 of 360 CSF cells and 360 of 1,137 blood cells. The blood expanded share falls from 3.34% to 1.77% on resampling. The CSF value stays at 8.33%.
+
+**Decision point:** We match depth within donor and lineage before testing a compartment difference.
+
+We draw from each compartment without replacement, using the smaller of its two cell totals for that donor and lineage. We repeat the draws 256 times. The input holds the anonymous CSF and blood clone counts in the same order, including zeros if a clone was observed on one side only. Here we reproduce all 36 sets of draws and verify the donor-level Gini and expanded share. Intervals and tests then use donors as independent observations.
+
+```{python rarefaction}
+arch = tcell[tcell.assay.eq("clonality")]
+for (donor, lineage), frame in arch.groupby(["donor","lineage"]):
+    re_drawn = csf.rarefy_pair(frame[frame.sensitivity.eq("observed")]).set_index("compartment")
+    deposited = frame[frame.sensitivity.eq("equal_depth")].set_index("compartment").loc[re_drawn.index]
+    np.testing.assert_allclose(re_drawn, deposited[re_drawn.columns], atol=1e-12)
+cols = ["lineage","feature","design","population","n_ms","n_control","effect","low","high","p"]
+show = tcell_results[(tcell_results.lineage.eq("CD4") & tcell_results.feature.isin(["Gini","cell_fraction_ge2"]) &
+                      tcell_results.design.isin(["equal_depth","GEX_linked_equal_depth"])) |
+                     (tcell_results.lineage.eq("CD8") & tcell_results.feature.eq("cell_fraction_ge2") &
+                      tcell_results.design.isin(["observed","equal_depth"]))]
+print(show[show.population.isin(["within_MS","MS_minus_control"])][cols].round(5).to_string(index=False))
+```
+
+**What do we see?** In the 13 MS/CIS pairs, the mean CD8 expanded-share change moves from −7.20 percentage points (pp) at observed depth to +0.36 [−8.68, +9.40] pp at equal depth. CD4 cells show a paired Gini change of +0.0323 [+0.0017, +0.0629] and an expanded-share increase of +5.44 [+1.15, +9.73] pp. After subtracting the five controls’ paired changes, the respective differences are +0.0371 [−0.0210, +0.0951] and +4.87 [−1.13, +10.86] pp. Both disease-comparison intervals include zero.
+
+**Decision point:** Table 2 footnote b also refers to 11 cases and four controls with linked gene expression. Restricting the comparison to those donors gives +0.0178 [−0.0274, +0.0631] Gini and +3.20 [−3.13, +9.53] pp. The footnote prints [0.0080, 0.0566] for Gini and [1.56, 9.33] pp for expanded share. Both donor-based case–control intervals cross zero. We retain all 18 paired donors for the repertoire comparison and use the linked subset for questions that require gene expression.
+
+Clonotype identity also lets us compare expression in cells from one clone sampled on both sides. Within a donor we average those clone-specific differences equally. In a separate CSF-only analysis we pool expression once in expanded clones and once in singletons, requiring at least one cell in each group. Only unique, paired receptor-to-expression specimen matches enter these comparisons. To examine the read-depth sensitivity of the CD8 result, the deposited donor summaries include 128 within-clone cell-count and molecule-count matches.
+
+```{python clonal-expression}
+clone_designs = ["expanded_minus_singleton_CSF", "within_clonotype_CSF_minus_PB",
+                 "matched_within_clone", "three_shared_clones"]
+cl = tcell_results[tcell_results.design.isin(clone_designs)]
+print(cl[["lineage","feature","design","n","effect","low","high","p"]].round(4).to_string(index=False))
+```
+
+**What do we see?** Expanded CSF CD4 clones exceed singletons by +0.347 [0.152, 0.543] on the border-minus-vascular score in ten MS/CIS donors. GZMK rises by +0.684 and the cytotoxic score by +0.548. In 11 MS/CIS donors the shared CD8 clonotypes shift by +0.238 [0.026, 0.451] between blood and CSF. Matching cell counts gives +0.231 and additionally downsampling RNA molecules gives +0.232.
+
+**Decision point:** These measurements establish an expression difference in sampled clones. To ask what local inputs might accompany it, we examine helper T cells and myeloid cells in unsorted CSF specimens.
+
+## Which cells account for the differences in CSF?
+
+We now inspect the cell counts in the two whole-leukocyte cohorts. Cells had to contribute at least 500 molecular counts and 200 detected genes, with at most 20% mitochondrial counts. A common marker-based classification assigned cell types. Within the myeloid lineage, which includes cells that take up and display material to T cells, the analysis used three further marker panels. A positive score at least 0.15 above the next panel separated conventional dendritic cells (cDC), border macrophages and monocytes. Unassigned myeloid cells stay in the myeloid denominator. B cells and antibody-secreting cells (ASC) lie outside that myeloid group.
+
+```{r niche-records}
+niche_fields <- c("cohort","donor","compartment","all_n","myeloid_n","cdc","border_macrophage",
+                  "monocyte","ambiguous","B_ASC","cd4_n","cd4_icos_pdcd1_n")
+tbl(subset(ns, donor %in% c("MS19270","HC2","CIS22"))[niche_fields])
+stopifnot(all(ns$myeloid_n == rowSums(ns[c("cdc","border_macrophage","monocyte","ambiguous")])),
+          all(ns$B_ASC == ns$B + ns$ASC))
+plot_data <- subset(ns, compartment=="CSF" & myeloid_n>=10)
+rates <- rbind(transform(plot_data, denominator="A. All sampled cells", value=100*cdc/all_n),
+               transform(plot_data, denominator="B. Within myeloid cells", value=100*cdc/myeloid_n))
+ggplot(rates,aes(group,value,colour=cohort)) +
+  geom_point(position=position_jitter(width=.12,height=0,seed=12),size=1.8) +
+  facet_wrap(~denominator,scales="free_y") +
+  scale_colour_manual(values=c(Munster="#247385",UCSF="#976624")) +
+  labs(title="Dendritic-cell shares in CSF",x=NULL,y="Dendritic-cell share (%)",colour="Cohort") +
+  theme_minimal() + theme(plot.title=element_text(face="bold"))
+```
+
+**What do we see?** In Münster donor MS19270, CSF contained 158 cDCs among 352 myeloid cells and 4,097 total cells. The same numerator gives 44.9% and 3.86%. CIS22 had just eight CSF myeloid cells, five classified as cDC. HC2 had 18, including three cDCs. CIS22 therefore contributes to the one-cell sensitivity and to the CD4 analysis, while HC2 meets the ten-myeloid-cell floor.
+
+**Decision point:** A shift in subtype composition can coexist with a stable fraction of all cells. We retain the specimen counts for both denominators and compare cases with controls within each cohort.
+
+We test disease differences within each cohort and combine cohort effects using the weight \(ab/(a+b)\), where \(a\) and \(b\) count eligible case and control donors in that cohort. Permutations reassign diagnosis within cohort with arm sizes fixed. The direct comparison uses CSF alone. The paired comparison first takes each donor's CSF-minus-blood difference. Variance estimates from the separate arms give a Welch–Satterthwaite interval. The permutation p-value assumes case and control labels are exchangeable within cohort. The interval and the test use different assumptions and can give different threshold decisions. We test the ten-gene CD4 B-helper and eight-gene myeloid MHC-II expression scores, calculated afresh from gene-wise molecular counts. A companion measure counts individual CD4 cells with both ICOS and PDCD1 transcripts.
+
+```{python niche-model}
+print("CD4 helper:", ", ".join(csf.HELPER))
+print("Myeloid MHC-II:", ", ".join(csf.MHC_II))
+for name, panel in csf.SUBTYPES.items():
+    print(name, ", ".join(panel))
+niche_results = csf.niche_contrasts(niche)
+fields = ["feature","denominator","floor","design","n_ms","n_control","effect","low","high","p"]
+scores = niche_results[niche_results.feature.isin(["cd4_helper","myeloid_mhcii","cd4_icos_pdcd1_fraction"])]
+print(scores[scores.floor.eq(10)][fields].round(5).to_string(index=False))
+```
+
+**What do we see?** In direct CSF, the CD4 helper score differs by +0.0599 [0.0325, 0.0872] across 18 cases and ten controls. Adjustment for cohort, log CD4 yield and log mean molecular depth gives +0.0551 [0.0273, 0.0828] using an HC3 interval with residual degrees of freedom. The 17-case, nine-control difference in paired shifts is +0.0362 [0.0029, 0.0695] (P = 0.0440, pooled q = 0.138). Direct ICOS and PDCD1 co-detection differs by +0.232 pp (exact P = 0.0818). Direct myeloid MHC-II expression is +0.403 [0.174, 0.633] higher in cases.
+
+**Decision point:** The paired helper comparison has weaker support after multiplicity adjustment. We next ask how much the myeloid subtype result depends on which sampled cells form its denominator.
+
+For the same cDC, border-macrophage or monocyte count, we compare the fraction of all sampled cells with the fraction of myeloid cells. For B cells plus ASC, division by myeloid counts gives a ratio between lineages, measured per 100 myeloid cells. We retain the same donor eligibility across each denominator comparison and repeat the analysis at a one-cell floor.
+
+```{python composition}
+composition = niche_results[niche_results.feature.isin([*csf.SUBTYPES,"B_ASC"])]
+display = composition[composition.floor.eq(10) |
+                      (composition.feature.isin(["B_ASC","cdc"]) & composition.floor.eq(1)
+                      & composition.design.eq("direct_CSF"))]
+print(display[fields+["cis22_included"]].round(4).to_string(index=False))
+all_results = pd.concat([tcell_results, niche_results], ignore_index=True)
+assert all_results.test_id.is_unique
+all_results.to_csv(DERIVED_DIR / "step03_csf_niche_contrasts.tsv", sep="\t", index=False, na_rep="")
+```
+
+**What do we see?** At the ten-myeloid-cell floor the direct cDC difference is +17.98 [9.66, 26.29] pp within myeloid cells and +0.10 [−2.07, 2.28] pp among all sampled cells. Paired estimates are +15.63 and −0.03 pp, respectively. The direct border-macrophage share among all cells falls by 7.45 pp [−13.84, −1.07]. Returning CIS22 at the one-cell floor gives a within-myeloid cDC difference of +19.17 pp. B cells plus ASC make up an additional +1.78 [0.18, 3.37] pp of all captured CSF cells at that floor. Their ratio to myeloid cells differs by +36.60 [−8.52, 81.72] per 100.
+
+**Decision point:** These libraries measure sampled proportions and gene expression. Cell concentration would require counts per volume. We pass the donor-level contrasts and their denominators to the specificity analysis and final verification.
+
+The next report asks whether experimental receptor evidence can identify what CSF T cells recognize. [Split-read receptor analysis](04_tcr_splitread_crossfit_and_hla_bounds.html) · [Figure 2](`r figure_href("fig2_csf_tcell_gate.pdf")`) · [Figure 3](`r figure_href("fig3_intrathecal_niche.pdf")`) · [Figure S2](`r figure_href("figS2_csf_tcr_controls.pdf")`)

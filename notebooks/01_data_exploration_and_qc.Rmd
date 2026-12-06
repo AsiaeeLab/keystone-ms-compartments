@@ -1,0 +1,134 @@
+---
+title: "Compartmentalized immune checkpoints separating Epstein-Barr virus from multiple sclerosis"
+author: "Amir Asiaee, Elizabeth J. Phillips, and Simon A. Mallal"
+subtitle: "01 · What counts as an observation?"
+output:
+  html_document:
+    theme: null
+    highlight: null
+    mathjax: null
+    toc: true
+    self_contained: true
+---
+
+```{r setup, include=FALSE}
+source("setup.R", local=knitr::knit_global())
+```
+
+[Study index](00_index.html) · [Next: peripheral B cells](02_peripheral_bcell_licensing_eda.html)
+
+## Open the seven tables
+
+We inspect blood and spinal-fluid measurements from people with multiple sclerosis (MS), people with a first neurological episode, and comparison donors. Repeated visits tell us how one person's cells changed. A genetic association table answers a different question about the average effect of a particular inherited allele in a population.
+
+We start by checking each bundled file against its recorded SHA-256 checksum. To list optional public files, run `python3 scripts/00_download_public_data.py --download-raw` from the deposit root. Set `AUTO_DOWNLOAD_PUBLIC_DATA=1` and `MSC_RAW_DIR` to a large external volume to enable retrieval.
+
+```{r inventory}
+script <- file.path(project_dir, "scripts", "00_download_public_data.py")
+python <- Sys.getenv("RETICULATE_PYTHON")
+run_loader <- function(args) {
+  log <- system2(python, c("-B", shQuote(script), args), stdout = TRUE)
+  if (!is.null(attr(log, "status"))) stop("Public data verification failed")
+  invisible(log)
+}
+run_loader(c("--data-dir", shQuote(DATA_DIR), "--check-only"))
+if (Sys.getenv("AUTO_DOWNLOAD_PUBLIC_DATA") == "1") run_loader("--download-raw")
+paths <- sort(list.files(DATA_DIR, pattern = "[.]tsv$", full.names = TRUE))
+tables <- setNames(lapply(paths, read_tsv), basename(paths))
+manifest <- jsonlite::read_json(file.path(DATA_DIR, "data_manifest_sha256.json"))
+qc <- do.call(rbind, lapply(names(tables), function(key) {
+  x <- tables[[key]]
+  shape <- dim(x)
+  censored <- function(s) sum(grepl("^\\s*[<>≤≥]=?\\s*[+−-]?(?:[0-9]|[.][0-9])", s, perl=TRUE))
+  data.frame(table = key, rows = shape[1], columns = shape[2],
+             missing_cells = sum(is.na(x)), duplicate_rows = sum(duplicated(x)),
+             censored_cells = sum(vapply(x[vapply(x, is.character, logical(1))], censored, integer(1))),
+             sha256 = manifest$tables[[key]]$sha256)
+}))
+tbl(qc[, 1:6])
+```
+
+**What do we see?** The seven tables have no exact duplicate rows or measurements recorded as a bound such as “<0.01”. The HLA table has 4,902 missing fields across 302 alleles. Those blanks include alleles absent from individual sources.
+
+**Decision point:** Keep source-specific missing values when matching alleles. A missing effect would become an apparent null association if we filled it with zero.
+
+## Read the measurement units
+
+| Fields | What a number means |
+|---|---|
+| Bulk `TPM__`, `TPM_nonVDJ__`, `TMM_logCPM__` | Gene and module expression on the corresponding logged RNA scale. The second normalization excludes antibody/receptor-segment RNA from the abundance denominator. Principal components summarize variation among libraries. |
+| Bulk `day`, design flags and `oof_` | Sampling time in days, eligibility for a specific comparison and predictions or fold assignments for donors held out of model fitting. Missing predictions mark libraries outside the prediction cohort. |
+| Subset `n_cells`, `all_umi`, `scDRS`, `floor_` | Cell count, measured RNA molecules, MS gene-set score and eligibility at each minimum cell count. A missing expression value for an empty subset cannot be interpreted as no expression. |
+| T-cell scores, clone fractions and Gini | Logged expression differences, shares of recovered cells or receptor groups, and a dimensionless measure of how uneven their clone sizes are. The assay and sampling method identify which fields apply. |
+| Niche counts, `*_fraction_all`, `*_fraction_myeloid` | Numbers of recovered cells and fractions of their named denominators. Multiplying a difference of fractions by 100 gives percentage points. |
+| TCR numerator and denominator vectors | Whole counts in matching reciprocal-split orientations. Panel and compartment identify the stimulus and which half of the blood reads supplied a measurement. |
+| HLA `*_beta` and `*_se` | Summary association coefficient and standard error on the source assay’s scale. Cases and controls enter the MS log-odds estimate. S12 EBV-antigen entries are antibody-trait coefficients. The HHV-7 entry is a viral-DNA measurement. |
+| Ledger `effect_units`, `inference_unit`, `low`, `high` | Units of the reported effect and the independent observations, followed by its lower and upper confidence limits. Descriptive counts can have empty interval and p-value fields. |
+
+## Trace the first records
+
+We look at the first ten rows of every file. The selected columns identify the individual, sample, allele or test. Expand a table's field dictionary to inspect its columns, storage types and missing counts.
+
+```{r records, results='asis'}
+identity_fields <- list(
+ csf_blood_niche_donors = c("cohort","donor","compartment","all_n","myeloid_n","cdc"),
+ csf_blood_tcell_donors = c("assay","cohort","donor","lineage","compartment","sensitivity"),
+ hla_biobank_serology_alleles = c("allele","hla_class","FinnGen_beta","FinnGen_se","S12_EBNA1_beta"),
+ king2026_bulk_samples = c("Sample_ID","Donor_ID","Condition","platform","TPM__COSTIM"),
+ king2026_sc_bcell_subsets = c("Sample_ID","donor","state","subset","n_cells","scDRS"),
+ reference_headline_ledger = c("test_id","n","effect","p","pool_eligible"),
+ tcr_crossfit_and_public_hla = c("row_type","donor","stratum","panel","eligible","missing_arms"))
+for (key in names(tables)) {
+  x <- tables[[key]]
+  fields <- identity_fields[[tools::file_path_sans_ext(key)]]
+  preview <- head(x[fields], 10)
+  if ("p" %in% fields) preview$p <- format(preview$p, scientific=TRUE, digits=3)
+  cat("<h3>", key, "</h3>", as.character(tbl(preview)), "\n")
+  schema <- data.frame(field=names(x), type=vapply(x, function(v) class(v)[1], character(1)),
+                       missing=vapply(x, function(v) sum(is.na(v)), integer(1)))
+  cat("<details><summary>All fields and missing values</summary>", as.character(tbl(schema)), "</details>\n")
+}
+```
+
+**What do we see?** For Münster donor MS19270, spinal fluid contains 158 conventional dendritic cells among 352 myeloid cells (44.9%). The same 158 cells are only 3.86% of 4,097 recovered cells. For UCSF donor CIS22, the first three CD4 rows describe three ways of measuring the same CSF repertoire.
+
+**Decision point:** Keep both specimen denominators. Trace receptor results by donor, lineage, compartment and sampling method before counting people.
+
+## Check replication and library design
+
+For donor *i*, let <i>m</i><sub>i</sub> count that person's blood libraries. A library-level average gives a person with three libraries three times the weight of a person with one. We inspect whether sequencing instrument and clinical state vary together before interpreting changes in RNA abundance.
+
+```{r replication}
+bulk <- tables[["king2026_bulk_samples.tsv"]]
+sc <- tables[["king2026_sc_bcell_subsets.tsv"]]
+par(mfrow=c(1,2), mar=c(5,4,2,1))
+barplot(table(table(bulk$Donor_ID)), xlab="Bulk libraries per donor", ylab="Donors", col="#307789", main="A. Repeat sampling")
+counts <- table(bulk$platform, bulk$Condition)
+barplot(counts, beside=TRUE, col=c("#307789","#bd704a"), ylab="Libraries", cex.names=.7,
+        ylim=c(0, max(counts)*1.28),
+        legend.text=sub("Illumina NovaSeq ", "", rownames(counts)), args.legend=list(x="top", horiz=TRUE, bty="n", cex=.8),
+        main="B. Instrument and state")
+```
+
+**What do we see?** Fifty donors contributed two libraries, 16 contributed one and four contributed three or more. Of 41 acute-relapse libraries, 39 ran on the NovaSeq 6000. Of 28 pre-relapse libraries, 25 ran on the NovaSeq X Plus.
+
+**Decision point:** Compare states within instrument. Report 02 pairs the 18 donors observed in both states and gives each of the 29 donors in the adjusted pre-relapse analysis equal total weight. An all-library comparison would mix clinical timing with a change of sequencer.
+
+## Pass the audited inputs to the next report
+
+We save one record per input with its name, dimensions and checksum. Zero-cell rows remain available to distinguish an empty subset from a measured score of zero.
+
+```{r audit}
+stopifnot(length(tables)==7, all(qc$duplicate_rows==0), nrow(bulk)==130,
+          length(unique(bulk$Donor_ID))==70, length(unique(sc$donor))==36,
+          sum(sc$n_cells)==29595)
+write.table(qc, file.path(DERIVED_DIR, "step01_qc_summary.tsv"), sep="\t",
+            quote=FALSE, row.names=FALSE)
+tbl(data.frame(libraries=nrow(bulk), bulk_donors=length(unique(bulk$Donor_ID)),
+               subset_rows=nrow(sc), b_cells=sum(sc$n_cells)))
+```
+
+**What do we see?** The 130 bulk libraries represent 70 people. A different 36-donor collection supplied 29,595 B cells distributed over 588 donor-visit-subset rows.
+
+**Decision point:** Carry these denominators into report 02. For each model, count the donors eligible for that comparison after applying the platform and clinical-state criteria.
+

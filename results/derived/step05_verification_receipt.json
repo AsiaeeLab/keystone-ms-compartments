@@ -1,0 +1,414 @@
+{
+  "passed": true,
+  "atol": 0.0001,
+  "rtol": 0,
+  "primary_count": 25,
+  "ledger_rows": 853,
+  "recomputed_rows": 853,
+  "niche_adjusted_rows": 18,
+  "eligible_tests": 833,
+  "pooled_hits": 136,
+  "checks": [
+    {
+      "test_id": "king.bulk.A.COSTIM",
+      "label": "Paired pre-relapse COSTIM",
+      "values": {
+        "n": 18.0,
+        "effect": 0.2359640971526934,
+        "low": 0.1116624371323509,
+        "high": 0.3602657571730358,
+        "p": 0.0007171630859375,
+        "q_cross_stage": 0.006946475006813227
+      },
+      "original_family_q": 0.0035858154296875
+    },
+    {
+      "test_id": "king.bulk.A.classical_triad",
+      "label": "Paired pre-relapse classical HLA-I",
+      "values": {
+        "n": 18.0,
+        "effect": 0.2399190376801629,
+        "low": 0.1316618541390998,
+        "high": 0.348176221221226,
+        "p": 0.00016021728515625,
+        "q_cross_stage": 0.001906585693359375
+      },
+      "original_family_q": 0.00892645765692427
+    },
+    {
+      "test_id": "king.bulk.B.classical_triad",
+      "label": "Adjusted pre-relapse classical HLA-I",
+      "values": {
+        "n": 29.0,
+        "effect": 0.2149208156835968,
+        "low": 0.08859089143499357,
+        "high": 0.3412507399322,
+        "p": 0.001639631593789606,
+        "q_cross_stage": 0.014686162555126255
+      },
+      "original_family_q": 0.0379816691080729
+    },
+    {
+      "test_id": "king.bulk.C.classical_triad",
+      "label": "Adjusted acute-relapse classical HLA-I",
+      "values": {
+        "n": 42.0,
+        "effect": 0.01452733161873813,
+        "low": -0.05796334599307613,
+        "high": 0.0870180092305524,
+        "p": 0.6877860054667854,
+        "q_cross_stage": 0.773512336719884
+      },
+      "original_family_q": 0.85351757304916
+    },
+    {
+      "test_id": "R2|conjunction|CD4",
+      "label": "CD4 anatomical replication",
+      "values": {
+        "n": 22.0,
+        "p": 0.03125,
+        "effect_ucsf": 0.31837663032215113,
+        "low_ucsf": 0.24374148173261803,
+        "high_ucsf": 0.39301177891168426,
+        "effect_munster": 0.23806844154993692,
+        "low_munster": 0.1302947035910325,
+        "high_munster": 0.34584217950884133,
+        "q_cross_stage": 0.104125
+      },
+      "original_family_q": 0.05
+    },
+    {
+      "test_id": "R2|conjunction|CD8",
+      "label": "CD8 anatomical replication",
+      "values": {
+        "n": 22.0,
+        "p": 0.03125,
+        "effect_ucsf": 0.650217020733421,
+        "low_ucsf": 0.5562147416912268,
+        "high_ucsf": 0.7442192997756153,
+        "effect_munster": 0.7878619730472565,
+        "low_munster": 0.54729032288232,
+        "high_munster": 1.028433623212193,
+        "q_cross_stage": 0.104125
+      },
+      "original_family_q": 0.05
+    },
+    {
+      "test_id": "R2|UCSF|equal_depth|Gini|within_MS|clonal_arch_contrasts|CD4|CSF_minus_PB|architecture",
+      "label": "CD4 rarefied Gini",
+      "values": {
+        "n": 13.0,
+        "effect": 0.03231173036051078,
+        "low": 0.0017250082660003087,
+        "high": 0.06289845245502125,
+        "p": 0.0048828125,
+        "q_cross_stage": 0.03614654761769247
+      },
+      "original_family_q": 0.01953125
+    },
+    {
+      "test_id": "R2|UCSF|equal_depth|cell_fraction_ge2|within_MS|clonal_arch_contrasts|CD4|CSF_minus_PB|architecture",
+      "label": "CD4 rarefied expanded fraction (pp)",
+      "values": {
+        "n": 13.0,
+        "effect": 5.442341117111514,
+        "low": 1.1537307343903909,
+        "high": 9.730951499832639,
+        "p": 0.002197265625,
+        "q_cross_stage": 0.018068949381510414
+      },
+      "original_family_q": 0.01318359375
+    },
+    {
+      "test_id": "R2|UCSF|single_candidate|Border_minus_Vascular|within_MS|clonal_expr_contrasts|CD4|expanded_minus_singleton_CSF|clonal_state",
+      "label": "CD4 expanded minus singleton program",
+      "values": {
+        "n": 10.0,
+        "effect": 0.3473281172943556,
+        "low": 0.1519765108510723,
+        "high": 0.5426797237376388,
+        "p": 0.001953125,
+        "q_cross_stage": 0.01626953125
+      },
+      "original_family_q": 0.013454861111111112
+    },
+    {
+      "test_id": "R2|UCSF|single_candidate|Border_minus_Vascular|within_MS|clonal_expr_contrasts|CD8|within_clonotype_CSF_minus_PB|shared_clonal_state",
+      "label": "CD8 same-clone program",
+      "values": {
+        "n": 11.0,
+        "effect": 0.2381597824298547,
+        "low": 0.025506039901330574,
+        "high": 0.4508135249583788,
+        "p": 0.0146484375,
+        "q_cross_stage": 0.05836603139013453
+      },
+      "original_family_q": 0.08577473958333333
+    },
+    {
+      "test_id": "R3|cd4_helper|score|10|direct_CSF",
+      "label": "CSF CD4 helper",
+      "values": {
+        "n": 28.0,
+        "effect": 0.05987244368858044,
+        "low": 0.032544308430331945,
+        "high": 0.08720057894682894,
+        "p": 0.00011417154274297131,
+        "q_cross_stage": 0.0014409832591650773
+      },
+      "original_family_q": 0.00892645765692427
+    },
+    {
+      "test_id": "R3|cd4_helper|score|10|paired_CSF_minus_blood",
+      "label": "Paired CD4 helper interaction",
+      "values": {
+        "n": 26.0,
+        "effect": 0.03618101832836482,
+        "low": 0.002896961229553928,
+        "high": 0.0694650754271757,
+        "p": 0.04398002790859934,
+        "q_cross_stage": 0.1382466537655217
+      },
+      "original_family_q": 0.20871327254306
+    },
+    {
+      "test_id": "R3|myeloid_mhcii|score|10|direct_CSF",
+      "label": "CSF myeloid MHC-II",
+      "values": {
+        "n": 27.0,
+        "effect": 0.4032829500280215,
+        "low": 0.1738453742720691,
+        "high": 0.6327205257839739,
+        "p": 0.0017236731522445809,
+        "q_cross_stage": 0.015274678040635488
+      },
+      "original_family_q": 0.0379816691080729
+    },
+    {
+      "test_id": "R3|cdc|myeloid|10|direct_CSF",
+      "label": "CSF cDC among myeloid (pp)",
+      "values": {
+        "n": 27.0,
+        "effect": 17.976866253642317,
+        "low": 9.66141224692539,
+        "high": 26.292320260359247,
+        "p": 5.629291343577058e-05,
+        "q_cross_stage": 0.0007947796083389305
+      },
+      "original_family_q": 0.00892645765692427
+    },
+    {
+      "test_id": "R3|cdc|all_QC|10|direct_CSF",
+      "label": "CSF cDC among all QC cells (pp)",
+      "values": {
+        "n": 27.0,
+        "effect": 0.10493261509508128,
+        "low": -2.066289555420779,
+        "high": 2.276154785610942,
+        "p": 0.9308516879945451,
+        "q_cross_stage": 0.9549254385461282
+      },
+      "original_family_q": null
+    },
+    {
+      "test_id": "R3|border_macrophage|all_QC|10|direct_CSF",
+      "label": "CSF border macrophages among all QC cells (pp)",
+      "values": {
+        "n": 27.0,
+        "effect": -7.4526451215291765,
+        "low": -13.83698447012211,
+        "high": -1.0683057729362442,
+        "p": 0.005936920222634508,
+        "q_cross_stage": 0.04288931720459484
+      },
+      "original_family_q": null
+    },
+    {
+      "test_id": "R4.UT.three.available.heldout.top1pct_clone_fraction.Any_EBV_minus_Flu.MS",
+      "label": "MS three-arm held-out EBV minus flu, competitive (pp)",
+      "values": {
+        "n": 7.0,
+        "effect": 9.792506975029998,
+        "low": 7.640801373737669,
+        "high": 11.944212576322325,
+        "p": 0.015625,
+        "q_cross_stage": 0.05836603139013453
+      },
+      "original_family_q": null
+    },
+    {
+      "test_id": "R4.UT.three.available.heldout.top1pct_clone_fraction.Any_EBV_minus_Flu.MS_minus_OND",
+      "label": "Three-arm disease interaction, competitive (pp)",
+      "values": {
+        "n": 11.0,
+        "effect": 4.1016789383451515,
+        "low": -18.86708921153044,
+        "high": 27.070447088220746,
+        "p": 0.4393939393939394,
+        "q_cross_stage": 0.5961158819465008
+      },
+      "original_family_q": null
+    },
+    {
+      "test_id": "R4.UT.lysate_flu.available.heldout.top1pct_clone_fraction.EBV_minus_Flu.MS",
+      "label": "MS two-arm held-out lysate minus flu, competitive (pp)",
+      "values": {
+        "n": 8.0,
+        "effect": 2.071251291914466,
+        "low": -3.0595306029580422,
+        "high": 7.2020331867869745,
+        "p": 0.4765625,
+        "q_cross_stage": 0.6143067846607669
+      },
+      "original_family_q": null
+    },
+    {
+      "test_id": "R4.UT.three.available.bias.top1pct_clone_fraction.Any_EBV_minus_Flu.MS",
+      "label": "MS blood-only EBV minus flu, competitive (pp)",
+      "values": {
+        "n": 7.0,
+        "effect": 0.7189569722420213,
+        "low": 0.33629034927401485,
+        "high": 1.1016235952100277,
+        "p": 0.015625,
+        "q_cross_stage": 0.05836603139013453
+      },
+      "original_family_q": null
+    },
+    {
+      "test_id": "R4.UT.three.available.heldout.top1pct_clone_fraction.Any_EBV_minus_Flu.MS.threshold_only",
+      "label": "MS three-arm held-out EBV minus flu, threshold only (pp)",
+      "values": {
+        "n": 7.0,
+        "effect": 9.534453926216798,
+        "low": 7.2836292171995645,
+        "high": 11.785278635234032,
+        "p": 0.015625,
+        "q_cross_stage": 0.05836603139013453
+      },
+      "original_family_q": null
+    },
+    {
+      "test_id": "r5.rank.II.matched.EBNA1.VCA_p18",
+      "label": "Class II EBNA1 minus VCA-p18 correlation",
+      "values": {
+        "n": 22.0,
+        "effect": -0.994918125352908,
+        "low": -1.4801304390271386,
+        "high": -0.5097058116786775,
+        "p": 0.0004584576842777336,
+        "q_cross_stage": 0.004714756185226569
+      },
+      "original_family_q": 0.002750746105666402
+    },
+    {
+      "test_id": "r5.model.FinnGen.EBNA1_minus_ZEBRA.complete.nested_F",
+      "label": "FinnGen EBNA1 minus ZEBRA, added weighted R\u00b2",
+      "values": {
+        "n": 39.0,
+        "effect": 0.2411293152645798,
+        "low": -0.2415604235654118,
+        "high": 0.7238190540945715,
+        "p": 0.00043642921422411637,
+        "q_cross_stage": 0.004544319193108611
+      },
+      "original_family_q": 0.00935205459051643
+    },
+    {
+      "test_id": "r5.model.FinnGen.EBNA1_minus_ZEBRA.complete.one_field",
+      "label": "FinnGen skew coefficient, one-field clusters",
+      "values": {
+        "n": 39.0,
+        "effect": 0.9538981308974837,
+        "low": 0.0627738920945996,
+        "high": 1.8450223697003678,
+        "p": 0.03666861388528423,
+        "q_cross_stage": 0.11885196640638819
+      },
+      "original_family_q": 0.166675517660383
+    },
+    {
+      "test_id": "r5.model.FinnGen.EBNA1_minus_ZEBRA.complete.merged_DRDQ",
+      "label": "FinnGen skew coefficient, merged DR/DQ (variance sensitivity only)",
+      "values": {
+        "n": 39.0,
+        "effect": 0.9538981308974837,
+        "low": 0.31211005769603284,
+        "high": 1.5956862040989344,
+        "p": 0.0052820246255816175,
+        "q_cross_stage": 0.038595846606223574
+      },
+      "original_family_q": null
+    }
+  ],
+  "manuscript_discrepancies": [
+    {
+      "location": "Results and Table 2a",
+      "test_id": "R2|Munster|GEO_independent_QC_all22|Border_minus_Vascular|within_all_donors|expr_contrasts|CD8|CSF_minus_PB|T_program",
+      "printed_ci": [
+        0.557,
+        0.763
+      ],
+      "recomputed_ci": [
+        0.5007410475997264,
+        0.8183798254704643
+      ]
+    },
+    {
+      "location": "Results",
+      "test_id": "R2|Munster|GEO_independent_QC_all22|Border_minus_Vascular|within_all_donors|expr_contrasts|CD4|CSF_minus_PB|T_program",
+      "printed_ci": [
+        0.253,
+        0.394
+      ],
+      "recomputed_ci": [
+        0.22849551174903038,
+        0.41853721428396795
+      ]
+    },
+    {
+      "location": "Table 2b, 11 cases versus 4 controls",
+      "test_id": "CSF|GEX_linked|CD4|Gini|MS_minus_control",
+      "printed_ci": [
+        0.008,
+        0.0566
+      ],
+      "recomputed_effect": 0.01784798505149663,
+      "recomputed_ci": [
+        -0.027385186265193012,
+        0.06308115636818627
+      ]
+    },
+    {
+      "location": "Table 2b, 11 cases versus 4 controls",
+      "test_id": "CSF|GEX_linked|CD4|cell_fraction_ge2|MS_minus_control",
+      "printed_ci": [
+        1.56,
+        9.33
+      ],
+      "recomputed_effect": 3.1995786631412653,
+      "recomputed_ci": [
+        -3.134245243864995,
+        9.533402570147526
+      ]
+    }
+  ],
+  "table2a_case_only_q": {
+    "printed": 0.0056,
+    "corresponding_pooled_test": null
+  },
+  "input_sha256": {
+    "csf_blood_niche_donors.tsv": "860011b9288cf30b6dd7f5b1d4872bdaae78e2a7c18f89768844d911883db74b",
+    "csf_blood_tcell_donors.tsv": "58713335b53b7ac0ece31f952dd489c77975caaaa99fc7f5d21b7e60ce95663a",
+    "hla_biobank_serology_alleles.tsv": "04927facb411650ae03bb7237c9675cbdff60e735df4bddd7bb987b3ae88bfb8",
+    "king2026_bulk_samples.tsv": "f4d29a9478b11cfa7d6931dff6f14054c39a195a5bef6e43b06c9f3936135e24",
+    "king2026_sc_bcell_subsets.tsv": "fab13112b6a2eacc2acb811543bce8264d714df99bb86a7ce1ef3f45e3dcbba2",
+    "reference_headline_ledger.tsv": "6d8a6491f0d03c2c85377104f38ce00ba6735716513c1d5974a7d379b2639d3c",
+    "tcr_crossfit_and_public_hla.tsv": "3ce94093340cde4b0ba81c56bbd6a4b60f7bf228e9a8eafdf166c26c478d2f97",
+    "data_manifest_sha256.json": "85a441884f6dbdddd1c2fc7dca8a48e51208ca2f0802df81b4dfeeac19064a38",
+    "step01_qc_summary.tsv": "2d5124892c1b37f1f50c56d3e0e083f28864600439c8d19eb21eef56257cf454",
+    "step02_bcell_contrasts.tsv": "82202637498a275403bb1f50c214d1ac2a94a43a987f40e9b8c671dadf7f2956",
+    "step03_csf_niche_contrasts.tsv": "986901d60c7e4a6bb6f958948ae65da5caf311fc28579810249ba8b9c752c382",
+    "step04_tcr_contrasts.tsv": "bdf82dcd60d11a267245384c12a8d94ae64437b222267adbc1aa198a29e523ec"
+  }
+}

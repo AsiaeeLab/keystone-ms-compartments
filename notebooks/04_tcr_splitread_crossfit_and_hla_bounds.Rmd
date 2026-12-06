@@ -1,0 +1,124 @@
+---
+title: "Compartmentalized immune checkpoints separating Epstein-Barr virus from multiple sclerosis"
+author: "Amir Asiaee, Elizabeth J. Phillips, and Simon A. Mallal"
+subtitle: "04 · Can a split blood sample explain a spinal-fluid signal?"
+output:
+  html_document:
+    theme: null
+    highlight: null
+    mathjax: null
+    toc: true
+    self_contained: true
+---
+
+```{r setup, include=FALSE}
+source("setup.R", local=knitr::knit_global())
+```
+
+[Study index](00_index.html) · [Previous: spinal-fluid cell states](03_blood_to_csf_tcell_and_niche_eda.html) · [Next: population genetics](05_hla_serology_and_verification.html)
+
+## Which donors can answer the question?
+
+A T-cell receptor is the sensor with which a T cell recognizes material displayed by another cell. Cells descended from one T cell can share its receptor. We ask whether receptor groups that respond to Epstein–Barr virus (EBV) in a laboratory assay are more common in spinal fluid than in blood. The previous report measured where receptor groups expand. The stimulation experiment adds evidence about what they may recognize.
+
+```{r availability}
+qc <- read_tsv(file.path(DERIVED_DIR,"step01_qc_summary.tsv"))
+previous <- read_tsv(file.path(DERIVED_DIR,"step03_csf_niche_contrasts.tsv"))
+stopifnot(nrow(qc)==7, any(grepl("within_clonotype",previous$test_id)))
+raw <- read_tsv(file.path(DATA_DIR,"tcr_crossfit_and_public_hla.tsv"))
+available <- subset(raw,row_type=="eligibility")
+tbl(head(available[c("donor","stratum","panel","eligible","missing_arms","source_depths")],10))
+```
+
+**What do we see?** MS1 contributed 13,425 CSF reads and 114,916 unstimulated blood reads. MS4 had EBV-lysate and influenza measurements but lacked the transformed-cell-line arm. This leaves seven MS donors for the complete panel and eight for the two-arm panel.
+
+**Decision point:** Keep panel eligibility explicit. A missing experimental arm cannot serve as a measured zero response.
+
+## What does apparent enrichment look like within one blood tube?
+
+The assay selects receptors by comparing stimulated cells with unstimulated blood. Reusing the same blood reads to evaluate selection can bias the comparison. We first split each donor's blood reads into a calling half and an evaluation half. We swap their roles within each of 64 draws. For each half, the denominator counts receptor groups in the top 1% by local abundance, including ties at the cutoff.
+
+For each donor, we compute the percentage of these receptor groups called EBV-responsive minus the percentage called influenza-responsive. For every donor, each of the 64 new splits supplies two percentages, one for each choice of calling half. We average those 128 percentages within that donor. Subtracting the score in calling blood from the score in evaluation blood measures apparent enrichment within one specimen.
+
+```{python counts}
+import os, sys
+sys.dont_write_bytecode = True
+import pandas as pd
+from ms_compartments import tcr, tcr_extended
+raw = tcr.load(DATA_DIR)
+levels = raw.loc[(raw.row_type=="donor_level") & (raw.donor=="MS1") &
+                 (raw.panel=="three") & (raw.call_rule=="competitive") &
+                 (raw.scheme=="split")].copy()
+levels["first_hits"] = levels.numerator_by_orientation.str.split("|",regex=False).str[0]
+levels["first_local_top"] = levels.denominator_by_orientation.str.split("|",regex=False).str[0]
+levels["mean_percent"] = [float(tcr.mean_percent(r)) for r in levels.itertuples()]
+print(levels[["compartment","stimulus","first_hits","first_local_top","mean_percent"]].to_string(index=False))
+```
+
+**What do we see?** In the first orientation for MS1, 20 of the 93 top CSF receptor groups were called EBV-responsive and one was called influenza-responsive. In evaluation blood the corresponding counts were 36 and six among 533.
+
+**Decision point:** First compare the two blood halves, where anatomical compartment is held constant. Average the fractions before combining donors, since the denominator changes between draws.
+
+```{python donors, include=FALSE}
+donors = tcr.donor_contrasts(raw)
+for name in ["left_pp","right_pp","value"]:
+    donors[name] = donors[name].astype(float)
+blood = donors.query("rule=='competitive' and panel=='three' and comparison=='bias'").copy()
+```
+
+We compare each donor's two blood halves before interpreting any spinal-fluid contrast.
+
+```{r bloodplot}
+blood <- py$blood
+ggplot(blood, aes(donor, value, fill=stratum)) +
+  geom_col(width=.7) + geom_hline(yintercept=0) +
+  scale_fill_manual(values=c(MS="#834459", OND="#307789")) +
+  labs(x="Donor",y="Held-out minus calling blood (pp)", fill="Group",
+       title="Selection leaves a signal within the same blood specimen") +
+  theme_minimal(base_size=11) + theme(plot.title=element_text(face="bold"))
+```
+
+**What do we see?** All seven MS donors have a positive held-out-minus-calling blood difference. It ranges from +0.34 percentage points in MS5 to +1.39 in MS7, with a mean of +0.72.
+
+**Decision point:** Use evaluation blood as the comparator for CSF. Repeat that comparison after removing the transformed-cell-line stimulus.
+
+## How much depends on the EBV stimulus?
+
+One panel includes a cell line transformed by EBV (LCL), an EBV lysate and influenza. The two-arm panel keeps the lysate and influenza. Competitive calling also requires a receptor to favor one stimulus over its competitor. For each panel, we compute spinal fluid minus held-out blood within a donor, then average donors. The disease comparison subtracts the mean for donors with other neurological diseases (OND) from the MS mean. We enumerate donor signs for a within-group shift and donor diagnosis labels for the disease comparison.
+
+```{python effects}
+rows = pd.concat([tcr.compute(DATA_DIR), tcr_extended.compute(DATA_DIR)], ignore_index=True)
+display = rows.loc[(rows.group=="MS") | (rows.group=="MS_minus_OND")]
+display = display.query("(panel=='three' and comparison=='heldout') or (rule=='competitive' and group=='MS' and ((panel=='three' and comparison=='bias') or (panel=='lysate_flu' and comparison=='heldout')))")
+print(display[["panel","rule","comparison","group","n","effect","low","high","p"]].round(4).to_string(index=False))
+matched_ids = ["R4.UT.lysate_flu.complete_subset.heldout.top1pct_clone_fraction.EBV_minus_Flu.MS",
+               "R4.UT.panel_change.available.heldout.top1pct_clone_fraction.Any_EBV_minus_Flu.MS"]
+matched = rows.set_index("test_id").loc[matched_ids, ["n","effect","low","high","p"]]
+matched.index = ["Lysate minus flu, same donors", "Three arms minus two arms, same donors"]
+print(matched.round(4).to_string())
+```
+
+**What do we see?** The competitive three-arm estimate is +9.79 percentage points [7.64, 11.94] in seven MS donors. Keeping the response threshold and dropping the requirement to favor one stimulus gives +9.53 percentage points. The lysate–influenza estimate is +2.07 [−3.06, 7.20] in eight MS donors. In the same seven donors, the two-arm estimate is +2.49. The direct panel difference is +7.31 [−0.17, +14.78] percentage points (P = 0.0625, pooled q = 0.1713). This suggests a stimulus contribution, with an interval that includes zero. The MS-minus-OND estimate is +4.10 [−18.87, 27.07].
+
+**Decision point:** Keep the within-MS result and the disease comparison separate. The latter interval includes zero. Use the public HLA-typed screen to ask a narrower question about individual matches.
+
+## Does a matched donor carry a compatible HLA allele?
+
+HLA molecules display pieces of proteins for T cells to inspect. The external reference records which HLA molecules can display material recognized by a reported receptor. We compare those restrictions with the two-field HLA calls of each UCSF donor. Here the denominator includes all annotated CD8 cells in that compartment, including cells with no reference match.
+
+```{python compatibility}
+cells, totals = tcr.hla_screen(raw)
+print(cells[["donor","gsm","documented_HLA_restrictions","compatible"]].to_string(index=False))
+print(totals.to_string())
+print(raw.loc[raw.row_type=="reference_count",["test_id","reference_input","reference_retained"]].to_string(index=False))
+assert cells.compatible.sum() == 5 and totals["CSF"] == 3198 and totals["PB"] == 11921
+assert len(rows) == 550 and rows.test_id.is_unique
+rows.to_csv(DERIVED_DIR/"step04_tcr_contrasts.tsv", sep="\t", index=False)
+```
+
+**What do we see?** The compact input starts with the original split counts and the five published cell matches. We recompute fractions, donor contrasts, the screened denominators and HLA compatibility from these records. The upstream read partition, receptor calling and search against the reference were performed before the compact release. The external reference has 5,284 distinct beta sequences with an exact variable-gene annotation. Of those, 1,348 map to EBV. Five of 3,198 CSF CD8 cells match and carry a compatible HLA restriction. Two came from CIS22, two from MS10, and one from healthy donor HC3. Blood had zero matches among 11,921 cells.
+
+**Decision point:** Report these five cells as compatible observations. Functional recognition needs a different assay. Report 05 tests the separate population-level question using allele associations.
+
+[Figure 4. Split-read and compatibility bounds](`r figure_href("fig4_tcr_crossfit_bounds.pdf")`) · [Figure S2. Compartment and TCR controls](`r figure_href("figS2_csf_tcr_controls.pdf")`)
+
