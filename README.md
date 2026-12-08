@@ -1,4 +1,4 @@
-# Compartmentalized immune checkpoints separating Epstein-Barr virus from multiple sclerosis
+# Epstein-Barr virus control and compartmentalized immune activation in multiple sclerosis
 
 Amir Asiaee<sup>1,2,*</sup>, Simon A. Mallal<sup>3,4,*</sup>, Belinda Kaskow<sup>5,6,7</sup>, Elizabeth J. Phillips<sup>3,4</sup>, and Allan G. Kermode<sup>5,6,7</sup>
 
