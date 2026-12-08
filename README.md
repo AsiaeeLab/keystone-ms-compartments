@@ -1,14 +1,14 @@
 # Epstein-Barr virus control and compartmentalized immune activation in multiple sclerosis
 
-Amir Asiaee<sup>1,2,*</sup>, Simon A. Mallal<sup>3,4,*</sup>, Belinda Kaskow<sup>5,6,7</sup>, Elizabeth J. Phillips<sup>3,4</sup>, and Allan G. Kermode<sup>5,6,7</sup>
+Amir Asiaee<sup>1,2,*</sup>, Belinda Kaskow<sup>3,4,5</sup>, Allan G. Kermode<sup>3,4,5</sup>, Elizabeth J. Phillips<sup>6,7</sup>, and Simon A. Mallal<sup>6,7,*</sup>
 
 <sup>1</sup>Department of Biostatistics, Vanderbilt University Medical Center, Nashville, TN, USA (`amir.asiaeetaheri@vumc.org`)  
 <sup>2</sup>Department of Biomedical Informatics, Vanderbilt University Medical Center, Nashville, TN, USA  
-<sup>3</sup>Department of Medicine, Division of Infectious Diseases, and Center for Drug Safety and Immunology, Vanderbilt University Medical Center, Nashville, TN, USA (`s.mallal@vanderbilt.edu`)  
-<sup>4</sup>Institute for Immunology and Infectious Diseases, Murdoch University, Perth, Western Australia, Australia  
-<sup>5</sup>Perron Institute for Neurological and Translational Science, Nedlands, Western Australia, Australia  
-<sup>6</sup>Personalised Medicine Centre, Murdoch University, Perth, Western Australia, Australia  
-<sup>7</sup>Medical School, School of Biomedical Sciences, The University of Western Australia, Perth, Western Australia, Australia
+<sup>3</sup>Perron Institute for Neurological and Translational Science, Nedlands, Western Australia, Australia  
+<sup>4</sup>Personalised Medicine Centre, Murdoch University, Perth, Western Australia, Australia  
+<sup>5</sup>Medical School, School of Biomedical Sciences, The University of Western Australia, Perth, Western Australia, Australia  
+<sup>6</sup>Department of Medicine, Division of Infectious Diseases, and Center for Drug Safety and Immunology, Vanderbilt University Medical Center, Nashville, TN, USA (`s.mallal@vanderbilt.edu`)  
+<sup>7</sup>Institute for Immunology and Infectious Diseases, Murdoch University, Perth, Western Australia, Australia
 
 [Open the collaborator index](notebooks/00_index.html) to explore the data without installing software. The five numbered reports trace individual records, explain denominators and show the code that produces the estimates. Each HTML report embeds its images and styling. Keep the directory tree together for links between reports and figures.
 
