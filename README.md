@@ -1,4 +1,4 @@
-# Epstein-Barr virus control and compartmentalized immune activation in multiple sclerosis
+# Compartmentalization of Epstein-Barr virus-associated immunity in multiple sclerosis
 
 Amir Asiaee<sup>1,2,*</sup>, Belinda Kaskow<sup>3,4,5</sup>, Allan G. Kermode<sup>3,4,5</sup>, Elizabeth J. Phillips<sup>6,7</sup>, and Simon A. Mallal<sup>6,7,*</sup>
 
